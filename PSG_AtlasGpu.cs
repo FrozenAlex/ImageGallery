@@ -54,15 +54,16 @@ namespace PhotoSystemTools
             finally { RenderTexture.active = previous; GL.sRGBWrite = previousSrgb; }
         }
 
-        internal void Pack(Texture2D source, int slot, RectInt? crop = null)
+        internal void Pack(Texture2D source, int slot, RectInt? crop = null, int imagesPerAtlas = 4)
         {
             var region = crop ?? new RectInt(0, 0, source.width, source.height);
-            int cell = atlas.width / 2;
+            var bounds = PSGAtlasLayout.Cell(atlas.width, slot, imagesPerAtlas);
+            int cell = bounds.width;
             double scale = Math.Min(cell / (double)region.width, cell / (double)region.height);
             int width = Math.Max(1, (int)Math.Round(region.width * scale));
             int height = Math.Max(1, (int)Math.Round(region.height * scale));
-            int x = (slot % 2) * cell + (cell - width) / 2;
-            int y = (1 - slot / 2) * cell + (cell - height) / 2;
+            int x = bounds.x + (cell - width) / 2;
+            int y = bounds.y + (cell - height) / 2;
             shader.SetTexture(kernel, "_Source", source);
             shader.SetTexture(kernel, "_Atlas", atlas);
             shader.SetInts("_RegionOrigin", region.x, region.y);
@@ -74,6 +75,35 @@ namespace PhotoSystemTools
             shader.Dispatch(kernel, (width + 7) / 8, (height + 7) / 8, 1);
         }
 
+        internal async Task PackAsync(Texture2D source, int slot, RectInt? crop,
+            int imagesPerAtlas, CancellationToken cancellation)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            Pack(source, slot, crop, imagesPerAtlas);
+            // Dispatch queues GPU work. Keep the source alive until that work finishes;
+            // otherwise Unity can reuse its texture storage for a later photo.
+            // A one-pixel readback fences the dispatch without copying the whole atlas.
+            if (SystemInfo.supportsAsyncGPUReadback)
+            {
+                var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                AsyncGPUReadback.Request(atlas, 0, 0, 1, 0, 1, 0, 1, TextureFormat.RGBA32,
+                    request => completion.TrySetResult(!request.hasError));
+                if (await completion.Task)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    return;
+                }
+            }
+            var previous = RenderTexture.active;
+            var pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false, true);
+            try
+            {
+                RenderTexture.active = atlas;
+                pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0, false);
+            }
+            finally { RenderTexture.active = previous; UnityEngine.Object.DestroyImmediate(pixel); }
+            cancellation.ThrowIfCancellationRequested();
+        }
         internal async Task<Color32[]> ReadPixelsAsync(CancellationToken cancellation)
         {
             if (SystemInfo.supportsAsyncGPUReadback)

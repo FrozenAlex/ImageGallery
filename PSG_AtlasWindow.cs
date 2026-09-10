@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
 
@@ -16,13 +17,11 @@ namespace PhotoSystemTools
         [SerializeField] private bool descending;
         [SerializeField] private bool removeWhiteBorder;
         [SerializeField] private int atlasSize = 2048;
+        [SerializeField] private int imagesPerAtlas = 4;
         [SerializeField] private PSGAtlasBuilder.Compression compression = PSGAtlasBuilder.Compression.Compressed;
         [SerializeField] private int compressionQuality = 50;
-        [SerializeField] private PSGAtlasBuilder.ImageFormat imageFormat;
-        [SerializeField] private int imageQuality = 85;
         private static readonly int[] AtlasSizes = { 512, 1024, 2048, 4096, 8192 };
         private static readonly string[] AtlasSizeLabels = { "512 × 512", "1024 × 1024", "2048 × 2048", "4096 × 4096", "8192 × 8192" };
-        private bool InvalidJpeg => imageFormat == PSGAtlasBuilder.ImageFormat.JPEG && background == PSGAtlasBuilder.Background.Transparent;
         private CancellationTokenSource operation;
         private PSGText status = "Choose a folder of downloaded PNG or JPEG images.";
         private string completedFolder;
@@ -30,6 +29,11 @@ namespace PhotoSystemTools
         private float progress;
         private bool closed;
         private Vector2 scroll;
+        private string countedFolder;
+        private int imageCount, countVersion;
+        private bool countingImages, hasImageCount;
+        private string countError;
+        private double nextFolderScan;
 
         [MenuItem("Tools/Photo System/2. Photo Atlas Builder", false, 101)]
         public static void Open() => OpenWithInput(null);
@@ -44,13 +48,84 @@ namespace PhotoSystemTools
         private void OnEnable()
         {
             closed = false;
+            countedFolder = null;
+            hasImageCount = false;
+            countingImages = false;
+            countVersion++;
+            nextFolderScan = 0;
             PSGLocalization.Watch(this, "Photo Atlases");
             minSize = new Vector2(640, 450);
             if (string.IsNullOrEmpty(inputFolder)) inputFolder = Path.GetFullPath("PhotoDownloads");
             outputFolder = NewOutputFolder(outputFolder);
         }
 
-        private void OnDisable() { closed = true; operation?.Cancel(); }
+        private void OnDisable() { closed = true; countVersion++; operation?.Cancel(); }
+
+        private void OnInspectorUpdate() => RefreshImageCount();
+
+        private async void RefreshImageCount()
+        {
+            if (closed || operation != null) return;
+            bool changed = !string.Equals(countedFolder, inputFolder, StringComparison.Ordinal);
+            if (!changed && (countingImages || EditorApplication.timeSinceStartup < nextFolderScan)) return;
+            string folder = inputFolder;
+            countedFolder = folder;
+            int version = ++countVersion;
+            countingImages = true;
+            if (changed) { imageCount = 0; countError = null; hasImageCount = false; }
+            try
+            {
+                int count = await Task.Run(() => Directory.Exists(folder)
+                    ? PSGAtlasBuilder.FindImages(folder, PSGAtlasBuilder.SortBy.Name, false).Length : -1);
+                if (closed || version != countVersion) return;
+                imageCount = Math.Max(0, count);
+                countError = count < 0 ? "Choose an existing image folder to see estimates." : null;
+            }
+            catch (Exception)
+            {
+                if (closed || version != countVersion) return;
+                imageCount = 0;
+                countError = "Could not read the image folder for estimation.";
+            }
+            finally
+            {
+                if (!closed && version == countVersion)
+                {
+                    countingImages = false;
+                    hasImageCount = true;
+                    nextFolderScan = EditorApplication.timeSinceStartup + 2;
+                    Repaint();
+                }
+            }
+        }
+
+        private void DrawEstimate()
+        {
+            RefreshImageCount();
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                EditorGUILayout.LabelField(PSGLocalization.T("Estimated avatar impact"), EditorStyles.boldLabel);
+                if (countingImages && !hasImageCount)
+                {
+                    EditorGUILayout.LabelField(PSGLocalization.T("Counting images..."));
+                    return;
+                }
+                if (countError != null)
+                {
+                    EditorGUILayout.LabelField(PSGLocalization.T(countError), EditorStyles.wordWrappedMiniLabel);
+                    return;
+                }
+                var estimate = new PSGAtlasEstimate(imageCount, atlasSize, imagesPerAtlas,
+                    compression, compressionQuality, background);
+                EditorGUILayout.LabelField(PSGLocalization.F("{0} images → {1} atlases • {2} unused slots",
+                    imageCount, estimate.AtlasCount, estimate.UnusedSlots).ToString(), EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField(PSGLocalization.F("PC texture memory: ~{0} total ({1} per atlas)",
+                    PSGAtlasEstimate.Bytes(estimate.MemoryTotal), PSGAtlasEstimate.Bytes(estimate.MemoryPerAtlas)).ToString(), EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField(PSGLocalization.F("Atlas download contribution: roughly {0}–{1}",
+                    PSGAtlasEstimate.Bytes(estimate.DownloadMin), PSGAtlasEstimate.Bytes(estimate.DownloadMax)).ToString(), EditorStyles.wordWrappedLabel);
+                EditorGUILayout.LabelField(PSGLocalization.T("Atlas textures only, using PC defaults without mipmaps. Download is a rough planning range; image content and avatar build compression determine the actual size."), EditorStyles.wordWrappedMiniLabel);
+            }
+        }
 
         private static string NewOutputFolder(string folder)
         {
@@ -66,7 +141,7 @@ namespace PhotoSystemTools
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.Space();
             EditorGUILayout.LabelField(PSGLocalization.T("Photo Atlas Builder"), EditorStyles.boldLabel);
-            EditorGUILayout.LabelField(PSGLocalization.T("Packs four images per atlas, preserving proportions."), EditorStyles.wordWrappedLabel);
+            EditorGUILayout.LabelField(PSGLocalization.T("Pack photos into square grids, preserving proportions."), EditorStyles.wordWrappedLabel);
             EditorGUILayout.Space();
             using (new EditorGUI.DisabledScope(operation != null))
             {
@@ -75,21 +150,16 @@ namespace PhotoSystemTools
                 DrawFolder(PSGLocalization.T("New atlas folder"), ref outputFolder, true);
                 EditorGUILayout.LabelField(PSGLocalization.T("Use a new folder under Assets/jwwwun. Existing atlases are preserved."), EditorStyles.wordWrappedMiniLabel);
                 EditorGUILayout.Space();
+                imagesPerAtlas = EditorGUILayout.IntPopup(PSGLocalization.T("Images per atlas"), imagesPerAtlas, PSGAtlasLayout.Labels, PSGAtlasLayout.Capacities);
                 atlasSize = EditorGUILayout.IntPopup(PSGLocalization.T("Atlas size"), atlasSize, AtlasSizeLabels, AtlasSizes);
-                EditorGUILayout.LabelField(PSGLocalization.F("Each photo fits within {0} × {0} pixels. Smaller atlases use less memory and disk space.", atlasSize / 2).ToString(), EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(PSGLocalization.F("Each photo fits within {0} × {0} pixels. Smaller atlases reduce avatar memory and download size.", atlasSize / PSGAtlasLayout.GridSize(imagesPerAtlas)).ToString(), EditorStyles.wordWrappedMiniLabel);
                 compression = (PSGAtlasBuilder.Compression)EditorGUILayout.Popup(PSGLocalization.T("Unity texture compression"), (int)compression,
                     new[] { PSGLocalization.T("Uncompressed"), PSGLocalization.T("Compressed"), PSGLocalization.T("Crunch (smaller download)") });
                 if (compression == PSGAtlasBuilder.Compression.Crunch)
                     compressionQuality = EditorGUILayout.IntSlider(PSGLocalization.T("Crunch quality"), compressionQuality, 0, 100);
-                EditorGUILayout.LabelField(PSGLocalization.T("Texture compression reduces avatar texture memory. Crunch also reduces download size but takes longer to import; it does not shrink the source image file."), EditorStyles.wordWrappedMiniLabel);
-                imageFormat = (PSGAtlasBuilder.ImageFormat)EditorGUILayout.Popup(PSGLocalization.T("Image file format"), (int)imageFormat,
-                    new[] { PSGLocalization.T("PNG (lossless, transparency)"), PSGLocalization.T("JPEG (smaller, opaque)") });
-                if (imageFormat == PSGAtlasBuilder.ImageFormat.JPEG)
-                    imageQuality = EditorGUILayout.IntSlider(PSGLocalization.T("JPEG quality"), imageQuality, 1, 100);
+                EditorGUILayout.LabelField(PSGLocalization.T("Compression reduces avatar texture memory. Crunch further compresses the download with the same texture memory, but takes longer to import."), EditorStyles.wordWrappedMiniLabel);
                 EditorGUILayout.Space();
                 background = (PSGAtlasBuilder.Background)EditorGUILayout.Popup(PSGLocalization.T("Background"), (int)background, new[] { PSGLocalization.T("Transparent"), PSGLocalization.T("Black"), PSGLocalization.T("White") });
-                if (InvalidJpeg)
-                    EditorGUILayout.HelpBox(PSGLocalization.T("JPEG needs a black or white background. Use PNG for transparency."), MessageType.Warning);
                 sort = (PSGAtlasBuilder.SortBy)EditorGUILayout.Popup(PSGLocalization.T("Sort by"), (int)sort, new[] { PSGLocalization.T("Name"), PSGLocalization.T("Date modified") });
                 descending = EditorGUILayout.Toggle(PSGLocalization.T("Descending order"), descending);
                 EditorGUILayout.Space();
@@ -98,14 +168,14 @@ namespace PhotoSystemTools
                     EditorGUILayout.HelpBox(PSGLocalization.T("Remove print borders before packing. Originals are preserved."), MessageType.Info);
             }
             EditorGUILayout.EndScrollView();
+            DrawEstimate();
             if (operation != null)
             {
                 EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), progress, status);
                 if (GUILayout.Button(PSGLocalization.T("Cancel"))) operation.Cancel();
             }
             else
-                using (new EditorGUI.DisabledScope(InvalidJpeg))
-                    if (GUILayout.Button(PSGLocalization.T("Build Atlases"), GUILayout.Height(32))) Build();
+                if (GUILayout.Button(PSGLocalization.T("Build Atlases"), GUILayout.Height(32))) Build();
             EditorGUILayout.HelpBox(status, statusType);
             using (new EditorGUI.DisabledScope(operation != null))
             using (new EditorGUILayout.HorizontalScope())
@@ -151,7 +221,7 @@ namespace PhotoSystemTools
                     throw new ArgumentException("Choose a new output folder inside Assets/jwwwun.");
                 var manifest = await PSGAtlasBuilder.BuildAsync(inputFolder, output, background, sort, descending,
                     source.Token, (done, total, message) => { progress = done / (float)total; status = message; if (!closed) Repaint(); }, atlasSize: atlasSize, removeWhiteBorder: removeWhiteBorder,
-                    imageFormat: imageFormat, imageQuality: imageQuality, compression: compression, compressionQuality: compressionQuality);
+                    imageFormat: PSGAtlasBuilder.ImageFormat.PNG, compression: compression, compressionQuality: compressionQuality, imagesPerAtlas: imagesPerAtlas);
                 AssetDatabase.Refresh();
                 string assetFolder = "Assets" + output.Substring(Path.GetFullPath(Application.dataPath).Length).Replace('\\', '/');
                 foreach (var atlas in manifest.atlases)

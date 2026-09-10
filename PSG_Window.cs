@@ -70,16 +70,16 @@ namespace PhotoSystemTools
                 foreach (var atlas in manifest.atlases)
                 {
                     var first = atlas.slots?.FirstOrDefault(slot => slot != null &&
-                        !string.IsNullOrEmpty(slot.source) && slot.index >= 0 && slot.index < 4);
+                        !string.IsNullOrEmpty(slot.source) && slot.index >= 0 && slot.index < PSGAtlasLayout.Capacity(manifest));
                     if (first == null) continue;
                     var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "/" + atlas.file);
                     if (texture == null) return preview;
                     // Draw only the first occupied photo cell, using the same edge
                     // inset as the viewer. Imported textures are shared, not copied.
-                    var offset = PhotoSystemGenerator.GetUvOffsetForSlot(first.index);
+                    var uv = PSGAtlasLayout.Uv(first.index, manifest);
                     var inset = new Vector2(1.5f / texture.width, 1.5f / texture.height);
                     preview.atlas = texture;
-                    preview.uv = new Rect(offset + inset, new Vector2(.5f, .5f) - inset * 2f);
+                    preview.uv = new Rect(uv.position + inset, uv.size - inset * 2f);
                     return preview;
                 }
             }

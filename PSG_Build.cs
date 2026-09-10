@@ -53,8 +53,9 @@ namespace PhotoSystemTools
                 foreach (var s in manifest.atlases[a].slots)
                 {
                     if (string.IsNullOrEmpty(s.source)) continue;
-                    var off = GetUvOffsetForSlot(s.index);
-                    var scl = new Vector2(0.5f, 0.5f);
+                    var uv = PSGAtlasLayout.Uv(s.index, manifest);
+                    var off = uv.position;
+                    var scl = uv.size;
                     Vector2 inset = new Vector2(1.5f / atlases[a].width, 1.5f / atlases[a].height);
                     off += inset;
                     scl -= inset * 2f;

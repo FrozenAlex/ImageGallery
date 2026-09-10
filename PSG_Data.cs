@@ -30,6 +30,41 @@ namespace PhotoSystemTools
         public List<AtlasInfo> atlases;
     }
 
+    // Square cells preserve the viewer's aspect ratio for every atlas capacity.
+    internal static class PSGAtlasLayout
+    {
+        internal static readonly int[] Capacities = { 1, 4, 9, 16, 36, 64 };
+        internal static readonly string[] Labels = { "1 (1 × 1)", "4 (2 × 2)", "9 (3 × 3)", "16 (4 × 4)", "36 (6 × 6)", "64 (8 × 8)" };
+
+        internal static int GridSize(int capacity)
+        {
+            if (Array.IndexOf(Capacities, capacity) < 0)
+                throw new ArgumentOutOfRangeException(nameof(capacity), "Unsupported images-per-atlas count.");
+            return (int)Math.Sqrt(capacity);
+        }
+
+        internal static int Capacity(ManifestData manifest) =>
+            manifest == null || manifest.slots_per_atlas == 0 ? 4 : manifest.slots_per_atlas;
+
+        internal static RectInt Cell(int atlasSize, int slot, int capacity = 4)
+        {
+            int grid = GridSize(capacity);
+            if (slot < 0 || slot >= capacity) throw new ArgumentOutOfRangeException(nameof(slot));
+            int size = atlasSize / grid;
+            if (size < 1) throw new ArgumentOutOfRangeException(nameof(atlasSize));
+            // Leave any indivisible remainder at the right/bottom edges.
+            return new RectInt((slot % grid) * size, atlasSize - (slot / grid + 1) * size, size, size);
+        }
+
+        internal static Rect Uv(int slot, ManifestData manifest = null)
+        {
+            int size = manifest != null && manifest.atlas_size > 0 ? manifest.atlas_size : 4096;
+            var cell = Cell(size, slot, Capacity(manifest));
+            return new Rect(cell.x / (float)size, cell.y / (float)size,
+                cell.width / (float)size, cell.height / (float)size);
+        }
+    }
+
     public class PhotoEntry
     {
         public int photoIndex;

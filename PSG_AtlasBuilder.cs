@@ -35,7 +35,7 @@ namespace PhotoSystemTools
             Background background, SortBy sort, bool descending, CancellationToken cancellation,
             Action<int, int, PSGText> progress = null, int atlasSize = 4096, bool removeWhiteBorder = false, bool useGpu = true,
             ImageFormat imageFormat = ImageFormat.PNG, int imageQuality = 85,
-            Compression compression = Compression.Compressed, int compressionQuality = 50)
+            Compression compression = Compression.Compressed, int compressionQuality = 50, int imagesPerAtlas = 4)
         {
             inputFolder = Path.GetFullPath(inputFolder);
             outputFolder = Path.GetFullPath(outputFolder);
@@ -49,10 +49,11 @@ namespace PhotoSystemTools
             compressionQuality = Math.Max(0, Math.Min(100, compressionQuality));
             var sources = FindImages(inputFolder, sort, descending);
             if (sources.Length == 0) throw new InvalidDataException("No PNG or JPEG images found in the input folder.");
-            int cellSize = atlasSize / 2;
+            int cellSize = atlasSize / PSGAtlasLayout.GridSize(imagesPerAtlas);
+            if (cellSize < 4) throw new ArgumentException("Atlas cells must be at least 4 pixels wide.");
             var manifest = new ManifestData
             {
-                atlas_size = atlasSize, cell_size = cellSize, slots_per_atlas = 4,
+                atlas_size = atlasSize, cell_size = cellSize, slots_per_atlas = imagesPerAtlas,
                 background_mode = background.ToString().ToLowerInvariant(),
                 sort_by = sort == SortBy.Name ? "name" : "date", sort_order = descending ? "desc" : "asc",
                 image_format = imageFormat.ToString().ToLowerInvariant(), image_quality = imageQuality,
@@ -64,7 +65,7 @@ namespace PhotoSystemTools
             Directory.CreateDirectory(Path.Combine(staging, "atlases"));
             try
             {
-                for (int group = 0; group * 4 < sources.Length; group++)
+                for (int group = 0; group * imagesPerAtlas < sources.Length; group++)
                 {
                     cancellation.ThrowIfCancellationRequested();
                     Color32 fill = background == Background.White ? new Color32(255,255,255,255) :
@@ -74,9 +75,9 @@ namespace PhotoSystemTools
                     if (atlas != null && background != Background.Transparent)
                         for (int i = 0; i < atlas.Length; i++) atlas[i] = fill;
                     var info = new AtlasInfo { file = $"atlases/atlas_{group:000}." + (imageFormat == ImageFormat.JPEG ? "jpg" : "png"), slots = new List<SlotInfo>() };
-                    for (int slot = 0; slot < 4; slot++)
+                    for (int slot = 0; slot < imagesPerAtlas; slot++)
                     {
-                        int index = group * 4 + slot;
+                        int index = group * imagesPerAtlas + slot;
                         info.slots.Add(new SlotInfo { index = slot, source = index < sources.Length ? Path.GetFileName(sources[index]) : null });
                         if (index >= sources.Length) continue;
                         cancellation.ThrowIfCancellationRequested();
@@ -99,12 +100,12 @@ namespace PhotoSystemTools
                                 if (crop.HasValue) manifest.cropped_images++;
                             }
                             cancellation.ThrowIfCancellationRequested();
-                            if (gpu != null) gpu.Pack(texture, slot, crop);
+                            if (gpu != null) await gpu.PackAsync(texture, slot, crop, imagesPerAtlas, cancellation);
                             else
                             {
                                 int currentSlot = slot;
                                 await Task.Run(() => FitIntoCell(pixels, width, height, atlas, atlasSize,
-                                    currentSlot, fill, cancellation, crop), cancellation);
+                                    currentSlot, fill, cancellation, crop, imagesPerAtlas), cancellation);
                             }
                         }
                         finally { UnityEngine.Object.DestroyImmediate(texture); }
@@ -112,7 +113,7 @@ namespace PhotoSystemTools
                     }
                     cancellation.ThrowIfCancellationRequested();
                     if (gpu != null) atlas = await gpu.ReadPixelsAsync(cancellation);
-                    progress?.Invoke(Math.Min((group + 1) * 4, sources.Length), sources.Length,
+                    progress?.Invoke(Math.Min((group + 1) * imagesPerAtlas, sources.Length), sources.Length,
                         PSGLocalization.F("Saving atlas {0}...", group + 1));
                     await Task.Run(() =>
                     {
@@ -154,15 +155,16 @@ namespace PhotoSystemTools
         }
 
         internal static void FitIntoCell(Color32[] source, int width, int height, Color32[] atlas,
-            int atlasSize, int slot, Color32 background, CancellationToken cancellation, RectInt? crop = null)
+            int atlasSize, int slot, Color32 background, CancellationToken cancellation, RectInt? crop = null, int imagesPerAtlas = 4)
         {
-            int cell = atlasSize / 2;
+            var bounds = PSGAtlasLayout.Cell(atlasSize, slot, imagesPerAtlas);
+            int cell = bounds.width;
             var region = crop ?? new RectInt(0, 0, width, height);
             double scale = Math.Min(cell / (double)region.width, cell / (double)region.height);
             int targetWidth = Math.Max(1, (int)Math.Round(region.width * scale));
             int targetHeight = Math.Max(1, (int)Math.Round(region.height * scale));
-            int ox = (slot % 2) * cell + (cell - targetWidth) / 2;
-            int oy = (1 - slot / 2) * cell + (cell - targetHeight) / 2;
+            int ox = bounds.x + (cell - targetWidth) / 2;
+            int oy = bounds.y + (cell - targetHeight) / 2;
             for (int y = 0; y < targetHeight; y++)
             {
                 cancellation.ThrowIfCancellationRequested();
