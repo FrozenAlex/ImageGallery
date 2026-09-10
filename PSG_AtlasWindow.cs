@@ -23,7 +23,7 @@ namespace PhotoSystemTools
         private bool closed;
         private Vector2 scroll;
 
-        [MenuItem("Tools/Photo Atlas Builder")]
+        [MenuItem("Tools/Photo System/2. Photo Atlas Builder", false, 101)]
         public static void Open() => OpenWithInput(null);
 
         internal static void OpenWithInput(string folder)

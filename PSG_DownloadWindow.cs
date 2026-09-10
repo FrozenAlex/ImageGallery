@@ -32,7 +32,7 @@ namespace PhotoSystemTools
         private bool Busy => operation != null;
         private bool SignedIn => APIUser.IsLoggedIn && APIUser.CurrentUser != null;
 
-        [MenuItem("Tools/VRChat Image Downloader")]
+        [MenuItem("Tools/Photo System/1. VRChat Image Downloader", false, 100)]
         public static void Open() => GetWindow<PSGDownloadWindow>(PSGLocalization.T("VRChat Images"));
 
         private void OnEnable()

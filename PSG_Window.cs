@@ -28,7 +28,7 @@ namespace PhotoSystemTools
         // Where generated instances + their prefabs land
         private const string OutputRoot = "Assets/jwwwun/Photosystemgenerator/#BuildResult";
 
-        [MenuItem("Tools/Photo System Builder")]
+        [MenuItem("Tools/Photo System/3. Photo System Builder", false, 102)]
         public static void Open() => GetWindow<PhotoSystemWindow>(PSGLocalization.T("Photo System"));
 
         internal static void OpenForManifest(string folder)
