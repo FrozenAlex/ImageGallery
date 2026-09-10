@@ -1,0 +1,245 @@
+// PSG_Build.cs
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+
+namespace PhotoSystemTools
+{
+    public static partial class PhotoSystemGenerator
+    {
+        private const int ItemsPerPage = 7;
+        private const string PrefabPath = "Assets/jwwwun/Photosystemgenerator/PhotoSystem.prefab";
+        private const float GridScale = 0.3f;
+        // Prefab saved by the window must exclude nothing- keep full prefab
+
+        public static GameObject BuildPhotoSystem(
+            string manifestFolder, string instanceName, string generatedRoot, bool addGrid)
+        {
+            string projectRoot = Path.GetFullPath(Application.dataPath + "/..");
+
+            var manifest = JsonUtility.FromJson<ManifestData>(File.ReadAllText(
+                Path.Combine(projectRoot, manifestFolder.TrimEnd('/') + "/manifest.json")));
+            if (manifest?.atlases == null || manifest.atlases.Count == 0)
+                throw new InvalidDataException("Manifest contains no atlases.");
+
+            Directory.CreateDirectory(Path.Combine(projectRoot, generatedRoot));
+            AssetDatabase.Refresh();
+
+            string pIndex = instanceName + "_PhotoIndex";
+            string pGrid  = instanceName + "_Grid";
+            string pHide  = instanceName + "_Hide";
+
+            // --- textures ---
+            var atlases = new List<Texture2D>();
+            foreach (var a in manifest.atlases)
+            {
+                string p = manifestFolder.TrimEnd('/') + "/" + a.file;
+                ConfigureTextureImport(p);
+                var t = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+                if (t == null) throw new FileNotFoundException($"Atlas not found: {p}");
+                atlases.Add(t);
+            }
+
+            // --- entries (UVs inset 1.5 texels to avoid edge bleed) ---
+            var entries = new List<PhotoEntry>();
+            int idx = 0;
+            for (int a = 0; a < manifest.atlases.Count; a++)
+                foreach (var s in manifest.atlases[a].slots)
+                {
+                    if (string.IsNullOrEmpty(s.source)) continue;
+                    var off = GetUvOffsetForSlot(s.index);
+                    var scl = new Vector2(0.5f, 0.5f);
+                    Vector2 inset = new Vector2(1.5f / atlases[a].width, 1.5f / atlases[a].height);
+                    off += inset;
+                    scl -= inset * 2f;
+
+                    entries.Add(new PhotoEntry
+                    {
+                        photoIndex = idx++, atlasIndex = a, slotIndex = s.index,
+                        sourceName = s.source, atlasTexture = atlases[a],
+                        uvOffset = off, uvScale = scl,
+                    });
+                }
+            if (entries.Count == 0) throw new InvalidDataException("No populated photo slots.");
+
+            // --- materials (transparent shader so alpha = see-through) ---
+            string matsFolder = generatedRoot + "/Materials";
+            Directory.CreateDirectory(Path.Combine(projectRoot, matsFolder));
+            var viewerMats = new List<Material>();
+            Shader shader = Shader.Find("Unlit/Transparent")
+                ?? Shader.Find("Sprites/Default")
+                ?? Shader.Find("Unlit/Texture");
+            foreach (var e in entries)
+            {
+                var m = new Material(shader) { name = $"{instanceName}_V_{e.photoIndex:000}" };
+                m.mainTexture = e.atlasTexture;
+                m.mainTextureScale = e.uvScale;
+                m.mainTextureOffset = e.uvOffset;
+                AssetDatabase.CreateAsset(m, $"{matsFolder}/{m.name}.mat");
+                viewerMats.Add(m);
+            }
+            AssetDatabase.SaveAssets();
+
+            // --- instantiate the user's prefab (keep original name: VRCFury paths depend on it) ---
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            if (prefab == null)
+                throw new FileNotFoundException(
+                    $"Prefab not found at {PrefabPath}. Update PrefabPath in PSG_Build.cs.");
+            var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+
+            var viewerTf = root.transform.Find("MainViewer");
+            if (viewerTf == null)
+                throw new InvalidDataException("Prefab has no child named 'MainViewer'.");
+
+            // Works with either a MeshRenderer or a SkinnedMeshRenderer
+            Renderer viewerRenderer = viewerTf.GetComponent<SkinnedMeshRenderer>()
+                ?? (Renderer)viewerTf.GetComponent<MeshRenderer>();
+            if (viewerRenderer == null)
+                throw new InvalidDataException("'MainViewer' has no MeshRenderer or SkinnedMeshRenderer.");
+            Type viewerRendererType = viewerRenderer.GetType();
+            viewerRenderer.sharedMaterial = viewerMats[0];
+
+            GameObject gridGO = null;
+            if (addGrid)
+            {
+                var gridTf = root.transform.Find("GridView");
+                if (gridTf == null)
+                    throw new InvalidDataException(
+                        "Prefab has no child named 'GridView'. (Add one, or untick Add Grid View.)");
+                gridGO = gridTf.gameObject;
+
+                for (int i = gridTf.childCount - 1; i >= 0; i--)
+                    UnityEngine.Object.DestroyImmediate(gridTf.GetChild(i).gameObject);
+
+                gridTf.localScale = Vector3.one * GridScale;
+                gridGO.SetActive(false); // FX layer owns m_IsActive in-game
+
+                int cols = Mathf.CeilToInt(Mathf.Sqrt(manifest.atlases.Count));
+                int rows = Mathf.CeilToInt(manifest.atlases.Count / (float)cols);
+                const float cellSize = 1f;
+                float gap = 0.1f;
+                for (int a = 0; a < atlases.Count; a++)
+                {
+                    var cell = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    cell.name = $"AtlasCell_{a:000}";
+                    cell.transform.SetParent(gridTf, false);
+                    UnityEngine.Object.DestroyImmediate(cell.GetComponent<Collider>());
+                    var gm = new Material(shader) { name = $"{instanceName}_Grid_{a:000}" };
+                    gm.mainTexture = atlases[a];
+                    AssetDatabase.CreateAsset(gm, $"{matsFolder}/{gm.name}.mat");
+                    cell.GetComponent<MeshRenderer>().sharedMaterial = gm;
+                    cell.transform.localScale = Vector3.one * cellSize;
+                    float x = (a % cols - (cols - 1) / 2f) * (cellSize + gap);
+                    float y = -((a / cols) - (rows - 1) / 2f) * (cellSize + gap);
+                    cell.transform.localPosition = new Vector3(x, y, 0f);
+                }
+            }
+
+            // --- clips (bound to whatever renderer type MainViewer actually has) ---
+            string clipsFolder = generatedRoot + "/Animations";
+            Directory.CreateDirectory(Path.Combine(projectRoot, clipsFolder));
+
+            var photoClips = new List<AnimationClip>();
+            foreach (var e in entries)
+            {
+                var c = new AnimationClip { name = $"{instanceName}_P_{e.photoIndex:000}" };
+                AnimationUtility.SetObjectReferenceCurve(c,
+                    new EditorCurveBinding
+                    {
+                        path = "MainViewer", type = viewerRendererType,
+                        propertyName = "m_Materials.Array.data[0]",
+                    },
+                    new[] { new ObjectReferenceKeyframe { time = 0f, value = viewerMats[e.photoIndex] } });
+                AssetDatabase.CreateAsset(c, $"{clipsFolder}/{c.name}.anim");
+                photoClips.Add(c);
+            }
+
+            // --- controller ---
+            string ctrlPath = $"{generatedRoot}/{instanceName}_Controller.controller";
+            var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ctrlPath);
+            ctrl.AddParameter(pIndex, AnimatorControllerParameterType.Int);
+            ctrl.AddParameter(pGrid, AnimatorControllerParameterType.Bool);
+            ctrl.AddParameter(pHide, AnimatorControllerParameterType.Bool);
+
+            // Layer 0: photo index
+            var l0 = ctrl.layers[0];
+            l0.name = "PhotoIndex";
+            var sm0 = l0.stateMachine;
+            var idle = sm0.AddState("Idle");
+            sm0.defaultState = idle;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var st = sm0.AddState($"P_{i:000}");
+                st.motion = photoClips[i];
+                var t = sm0.AddAnyStateTransition(st);
+                t.AddCondition(AnimatorConditionMode.Equals, i, pIndex);
+                t.duration = 0f; t.hasExitTime = false; t.canTransitionToSelf = false;
+            }
+
+            // Layer: grid on/off
+            if (addGrid && gridGO != null)
+            {
+                ctrl.AddLayer("Grid");
+                var smG = ctrl.layers[ctrl.layers.Length - 1].stateMachine;
+                var off = smG.AddState("Off");
+                smG.defaultState = off;
+
+                var onClip = new AnimationClip { name = $"{instanceName}_GridOn" };
+                onClip.SetCurve("GridView", typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0f, 1f, 1f));
+                AssetDatabase.CreateAsset(onClip, $"{clipsFolder}/{onClip.name}.anim");
+                var on = smG.AddState("On");
+                on.motion = onClip;
+
+                var tOn = smG.AddAnyStateTransition(on);
+                tOn.AddCondition(AnimatorConditionMode.If, 0, pGrid);
+                tOn.duration = 0f; tOn.hasExitTime = false; tOn.canTransitionToSelf = false;
+                var tOff = smG.AddAnyStateTransition(off);
+                tOff.AddCondition(AnimatorConditionMode.IfNot, 0, pGrid);
+                tOff.duration = 0f; tOff.hasExitTime = false; tOff.canTransitionToSelf = false;
+            }
+
+            // Layer: hide MainViewer on/off
+            {
+                ctrl.AddLayer("Hide");
+                var smH = ctrl.layers[ctrl.layers.Length - 1].stateMachine;
+                var shown = smH.AddState("Shown");
+                smH.defaultState = shown;
+
+                var hiddenClip = new AnimationClip { name = $"{instanceName}_ViewerHidden" };
+                hiddenClip.SetCurve("MainViewer", typeof(GameObject), "m_IsActive",
+                    AnimationCurve.Constant(0f, 1f, 0f));
+                AssetDatabase.CreateAsset(hiddenClip, $"{clipsFolder}/{hiddenClip.name}.anim");
+                var hidden = smH.AddState("Hidden");
+                hidden.motion = hiddenClip;
+
+                var tHide = smH.AddAnyStateTransition(hidden);
+                tHide.AddCondition(AnimatorConditionMode.If, 0, pHide);
+                tHide.duration = 0f; tHide.hasExitTime = false; tHide.canTransitionToSelf = false;
+                var tShow = smH.AddAnyStateTransition(shown);
+                tShow.AddCondition(AnimatorConditionMode.IfNot, 0, pHide);
+                tShow.duration = 0f; tShow.hasExitTime = false; tShow.canTransitionToSelf = false;
+            }
+
+            // ALL non-base layers must play at full weight
+            var finalLayers = ctrl.layers;
+            for (int i = 1; i < finalLayers.Length; i++)
+                finalLayers[i].defaultWeight = 1f;
+            ctrl.layers = finalLayers;
+
+            EditorUtility.SetDirty(ctrl);
+            AssetDatabase.SaveAssets();
+
+            BuildMAIntegration(root, ctrl, entries, generatedRoot, atlases,
+                instanceName, pIndex, pGrid, pHide, addGrid);
+
+            AssetDatabase.Refresh();
+            return root;
+        }
+    }
+}
+#endif
