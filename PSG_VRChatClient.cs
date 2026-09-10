@@ -10,6 +10,51 @@ using VRC.SDKBase.Editor.Api;
 
 namespace PhotoSystemTools
 {
+    // Reuse the SDK's own saved-session restoration without constructing its panel.
+    internal static class PSGSDKSession
+    {
+        private static Task<bool> pending;
+        internal static bool SignedIn => APIUser.IsLoggedIn && APIUser.CurrentUser != null;
+
+        internal static async Task<bool> RestoreAsync()
+        {
+            if (SignedIn) return true;
+            var request = pending ?? StartRestore();
+            // Leave a slow SDK request shared until its callback finishes, so retries
+            // cannot create overlapping authentication requests.
+            await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(20)));
+            return SignedIn;
+        }
+
+        private static Task<bool> StartRestore()
+        {
+            var completion = new TaskCompletionSource<bool>();
+            var request = completion.Task;
+            pending = request;
+            void Finish()
+            {
+                if (ReferenceEquals(pending, request)) pending = null;
+                completion.TrySetResult(SignedIn);
+            }
+            try
+            {
+                VRCSdkControlPanel.RefreshApiUrlSetting();
+                API.SetOnlineMode(true);
+                if (!ApiCredentials.Load())
+                {
+                    Finish();
+                    return request;
+                }
+                APIUser.InitialFetchCurrentUser(_ => Finish(), _ => Finish());
+            }
+            catch (Exception)
+            {
+                // Do not expose credential/session data from SDK exceptions.
+                Finish();
+            }
+            return request;
+        }
+    }
     internal sealed class VRChatImage
     {
         public string Id, Title, Date, Url, Kind;

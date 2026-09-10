@@ -11,7 +11,6 @@ namespace PhotoSystemTools
 {
     internal sealed class PSGAtlasGpu : IDisposable
     {
-        private const string ShaderPath = "Assets/jwwwun/Photosystemgenerator/PSG_AtlasResize.compute";
         private readonly ComputeShader shader;
         private readonly RenderTexture atlas;
         private readonly int kernel;
@@ -21,7 +20,7 @@ namespace PhotoSystemTools
         {
             if (!SystemInfo.supportsComputeShaders || size > SystemInfo.maxTextureSize ||
                 !SystemInfo.IsFormatSupported(GraphicsFormat.R8G8B8A8_UNorm, FormatUsage.LoadStore)) return null;
-            var shader = AssetDatabase.LoadAssetAtPath<ComputeShader>(ShaderPath);
+            var shader = PSGAssets.Load<ComputeShader>("dd781332d8f5782488836fb8ef215e42", "PSG_AtlasResize.compute");
             if (shader == null || !shader.HasKernel("ResizeIntoAtlas")) return null;
             return new PSGAtlasGpu(shader, size, background);
         }

@@ -7,7 +7,7 @@ namespace PhotoSystemTools
 {
     public static partial class PhotoSystemGenerator
     {
-        internal const string MenuIconsFolder = "Assets/jwwwun/Photosystemgenerator/MenuIcons";
+        internal static string MenuIconsFolder => PSGAssets.IconsFolder;
 
         internal static void ApplyMenuIcons(GameObject root)
         {

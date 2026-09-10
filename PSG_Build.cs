@@ -13,7 +13,6 @@ namespace PhotoSystemTools
     public static partial class PhotoSystemGenerator
     {
         private const int ItemsPerPage = 7;
-        private const string PrefabPath = "Assets/jwwwun/Photosystemgenerator/PhotoSystem.prefab";
         private const string MainViewerPath = "MainViewerRoot/MainViewer";
         private const string GridViewPath = "GridViewRoot/GridView";
         // Prefab saved by the window must exclude nothing- keep full prefab
@@ -21,6 +20,8 @@ namespace PhotoSystemTools
         public static GameObject BuildPhotoSystem(
             string manifestFolder, string instanceName, string generatedRoot, bool addGrid)
         {
+            // Resolve the template before creating any generated assets.
+            var prefab = PSGAssets.Template();
             string projectRoot = Path.GetFullPath(Application.dataPath + "/..");
 
             var manifest = JsonUtility.FromJson<ManifestData>(File.ReadAllText(
@@ -88,10 +89,6 @@ namespace PhotoSystemTools
             AssetDatabase.SaveAssets();
 
             // --- use the authored template hierarchy and attachment setup ---
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            if (prefab == null)
-                throw new FileNotFoundException(
-                    PSGLocalization.F("Prefab not found at {0}. Update PrefabPath in PSG_Build.cs.", PrefabPath).ToString());
             var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
 

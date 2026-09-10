@@ -29,8 +29,10 @@ namespace PhotoSystemTools
         private MessageType statusType = MessageType.Info;
         private float progress;
         private bool closed;
+        private bool restoringSession;
+        private int restoreVersion;
         private bool Busy => operation != null;
-        private bool SignedIn => APIUser.IsLoggedIn && APIUser.CurrentUser != null;
+        private bool SignedIn => PSGSDKSession.SignedIn;
 
         [MenuItem("Tools/Photo System/1. VRChat Image Downloader", false, 100)]
         public static void Open() => GetWindow<PSGDownloadWindow>(PSGLocalization.T("VRChat Images"));
@@ -38,22 +40,54 @@ namespace PhotoSystemTools
         private void OnEnable()
         {
             closed = false;
+            restoringSession = false;
             PSGLocalization.Watch(this, "VRChat Images");
             observedUserId = SignedIn ? APIUser.CurrentUser.id : null;
             minSize = new Vector2(660, 600);
             if (string.IsNullOrEmpty(outputFolder))
                 outputFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "../PhotoDownloads"));
+            RestoreSavedSession();
         }
 
         private void OnDisable()
         {
             closed = true;
+            restoreVersion++;
             operation?.Cancel();
             ClearPreviews();
             client = null;
             images.Clear();
         }
 
+        private async void RestoreSavedSession()
+        {
+            if (closed || restoringSession || Busy) return;
+            if (SignedIn)
+            {
+                status = "SDK connected. Choose a source and load images.";
+                return;
+            }
+            int version = ++restoreVersion;
+            restoringSession = true;
+            statusType = MessageType.Info;
+            status = "Restoring saved SDK session...";
+            try
+            {
+                bool restored = await PSGSDKSession.RestoreAsync();
+                if (closed || version != restoreVersion) return;
+                status = restored
+                    ? "SDK connected. Choose a source and load images."
+                    : "Could not restore the saved SDK session. Sign in through the SDK, then return here.";
+            }
+            finally
+            {
+                if (!closed && version == restoreVersion)
+                {
+                    restoringSession = false;
+                    Repaint();
+                }
+            }
+        }
         private void OnGUI()
         {
             const float padding = 6f;
@@ -103,7 +137,11 @@ namespace PhotoSystemTools
             using (new EditorGUI.DisabledScope(Busy))
             {
                 EditorGUILayout.LabelField(SignedIn ? PSGLocalization.F("SDK account: {0}", APIUser.CurrentUser.displayName).ToString() : PSGLocalization.T("Sign in through the VRChat SDK"), EditorStyles.boldLabel);
-                EditorGUILayout.LabelField(PSGLocalization.T("Uses the SDK's existing login and two-factor authentication."), EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(PSGLocalization.T("Restores your saved SDK login automatically. New logins and two-factor authentication use the SDK panel."), EditorStyles.wordWrappedMiniLabel);
+                if (!SignedIn)
+                    using (new EditorGUI.DisabledScope(restoringSession))
+                        if (GUILayout.Button(PSGLocalization.T(restoringSession ? "Restoring saved SDK session..." : "Retry saved SDK session")))
+                            RestoreSavedSession();
                 if (GUILayout.Button(SignedIn ? PSGLocalization.T("Open SDK account panel") : PSGLocalization.T("Open VRChat SDK to sign in")))
                     EditorApplication.ExecuteMenuItem("VRChat SDK/Show Control Panel");
             }
@@ -179,10 +217,18 @@ namespace PhotoSystemTools
                 using (new EditorGUI.DisabledScope(!Directory.Exists(outputFolder)))
                     if (GUILayout.Button(PSGLocalization.T("Open download folder"))) EditorUtility.RevealInFinder(outputFolder);
                 if (GUILayout.Button(PSGLocalization.T("Open Atlas Builder")))
-                    PSGAtlasWindow.OpenWithInput(client == null ? outputFolder : Path.Combine(outputFolder, PSGVRChatClient.SafeName(client.UserId), prints ? "prints" : "photos"));
+                    PSGAtlasWindow.OpenWithInput(AtlasInputFolder());
             }
         }
 
+        private string AtlasInputFolder()
+        {
+            string user = client?.UserId ?? (SignedIn ? APIUser.CurrentUser.id : null);
+            if (string.IsNullOrEmpty(user)) return outputFolder;
+            string account = Path.Combine(outputFolder, PSGVRChatClient.SafeName(user));
+            if (prints && gallery) return account;
+            return Path.Combine(account, prints ? "prints" : "photos");
+        }
         private void OnInspectorUpdate()
         {
             string userId = SignedIn ? APIUser.CurrentUser.id : null;

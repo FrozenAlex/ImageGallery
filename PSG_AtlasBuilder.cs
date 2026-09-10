@@ -17,9 +17,9 @@ namespace PhotoSystemTools
         internal enum ImageFormat { PNG, JPEG }
         internal enum Compression { Uncompressed, Compressed, Crunch }
 
-        internal static string[] FindImages(string folder, SortBy sort, bool descending)
+        internal static string[] FindImages(string folder, SortBy sort, bool descending, bool includeSubfolders = false)
         {
-            var files = Directory.GetFiles(folder).Where(path =>
+            var files = EnumerateImageFiles(folder, includeSubfolders).Where(path =>
                 new[] { ".png", ".jpg", ".jpeg" }.Contains(Path.GetExtension(path).ToLowerInvariant()));
             IOrderedEnumerable<string> ordered;
             if (sort == SortBy.DateModified)
@@ -29,13 +29,31 @@ namespace PhotoSystemTools
             return ordered.ThenBy(path => path, StringComparer.Ordinal).ToArray();
         }
 
+        private static IEnumerable<string> EnumerateImageFiles(string folder, bool includeSubfolders)
+        {
+            var pending = new Stack<string>();
+            pending.Push(folder);
+            while (pending.Count > 0)
+            {
+                string current = pending.Pop();
+                foreach (var file in Directory.EnumerateFiles(current)) yield return file;
+                if (!includeSubfolders) continue;
+                foreach (var child in Directory.EnumerateDirectories(current))
+                {
+                    // Avoid links/junction cycles and repacking generated atlas sets.
+                    if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0 ||
+                        File.Exists(Path.Combine(child, "manifest.json"))) continue;
+                    pending.Push(child);
+                }
+            }
+        }
         // Unity image decoding stays on the editor thread. GPU resizing is preferred;
         // CPU fallback resampling and PNG encoding run on a worker.
         internal static async Task<ManifestData> BuildAsync(string inputFolder, string outputFolder,
             Background background, SortBy sort, bool descending, CancellationToken cancellation,
             Action<int, int, PSGText> progress = null, int atlasSize = 4096, bool removeWhiteBorder = false, bool useGpu = true,
             ImageFormat imageFormat = ImageFormat.PNG, int imageQuality = 85,
-            Compression compression = Compression.Compressed, int compressionQuality = 50, int imagesPerAtlas = 4)
+            Compression compression = Compression.Compressed, int compressionQuality = 50, int imagesPerAtlas = 4, bool includeSubfolders = false)
         {
             inputFolder = Path.GetFullPath(inputFolder);
             outputFolder = Path.GetFullPath(outputFolder);
@@ -47,7 +65,7 @@ namespace PhotoSystemTools
                 throw new ArgumentException("JPEG needs a black or white background. Use PNG for transparency.");
             imageQuality = Math.Max(1, Math.Min(100, imageQuality));
             compressionQuality = Math.Max(0, Math.Min(100, compressionQuality));
-            var sources = FindImages(inputFolder, sort, descending);
+            var sources = FindImages(inputFolder, sort, descending, includeSubfolders);
             if (sources.Length == 0) throw new InvalidDataException("No PNG or JPEG images found in the input folder.");
             int cellSize = atlasSize / PSGAtlasLayout.GridSize(imagesPerAtlas);
             if (cellSize < 4) throw new ArgumentException("Atlas cells must be at least 4 pixels wide.");
@@ -78,7 +96,7 @@ namespace PhotoSystemTools
                     for (int slot = 0; slot < imagesPerAtlas; slot++)
                     {
                         int index = group * imagesPerAtlas + slot;
-                        info.slots.Add(new SlotInfo { index = slot, source = index < sources.Length ? Path.GetFileName(sources[index]) : null });
+                        info.slots.Add(new SlotInfo { index = slot, source = index < sources.Length ? Path.GetRelativePath(inputFolder, sources[index]).Replace(Path.DirectorySeparatorChar, '/') : null });
                         if (index >= sources.Length) continue;
                         cancellation.ThrowIfCancellationRequested();
                         progress?.Invoke(index, sources.Length, PSGLocalization.F("Packing {0}", Path.GetFileName(sources[index])));

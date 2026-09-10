@@ -16,6 +16,7 @@ namespace PhotoSystemTools
         [SerializeField] private PSGAtlasBuilder.SortBy sort;
         [SerializeField] private bool descending;
         [SerializeField] private bool removeWhiteBorder;
+        [SerializeField] private bool includeSubfolders = true;
         [SerializeField] private int atlasSize = 2048;
         [SerializeField] private int imagesPerAtlas = 4;
         [SerializeField] private PSGAtlasBuilder.Compression compression = PSGAtlasBuilder.Compression.Compressed;
@@ -30,6 +31,7 @@ namespace PhotoSystemTools
         private bool closed;
         private Vector2 scroll;
         private string countedFolder;
+        private bool countedSubfolders;
         private int imageCount, countVersion;
         private bool countingImages, hasImageCount;
         private string countError;
@@ -66,17 +68,19 @@ namespace PhotoSystemTools
         private async void RefreshImageCount()
         {
             if (closed || operation != null) return;
-            bool changed = !string.Equals(countedFolder, inputFolder, StringComparison.Ordinal);
+            bool changed = !string.Equals(countedFolder, inputFolder, StringComparison.Ordinal) || countedSubfolders != includeSubfolders;
             if (!changed && (countingImages || EditorApplication.timeSinceStartup < nextFolderScan)) return;
             string folder = inputFolder;
             countedFolder = folder;
+            bool recursive = includeSubfolders;
+            countedSubfolders = recursive;
             int version = ++countVersion;
             countingImages = true;
             if (changed) { imageCount = 0; countError = null; hasImageCount = false; }
             try
             {
                 int count = await Task.Run(() => Directory.Exists(folder)
-                    ? PSGAtlasBuilder.FindImages(folder, PSGAtlasBuilder.SortBy.Name, false).Length : -1);
+                    ? PSGAtlasBuilder.FindImages(folder, PSGAtlasBuilder.SortBy.Name, false, recursive).Length : -1);
                 if (closed || version != countVersion) return;
                 imageCount = Math.Max(0, count);
                 countError = count < 0 ? "Choose an existing image folder to see estimates." : null;
@@ -115,6 +119,11 @@ namespace PhotoSystemTools
                     EditorGUILayout.LabelField(PSGLocalization.T(countError), EditorStyles.wordWrappedMiniLabel);
                     return;
                 }
+                if (imageCount == 0)
+                {
+                    EditorGUILayout.LabelField(PSGLocalization.T("No images found. Choose a prints/photos folder or enable Include subfolders."), EditorStyles.wordWrappedLabel);
+                    return;
+                }
                 var estimate = new PSGAtlasEstimate(imageCount, atlasSize, imagesPerAtlas,
                     compression, compressionQuality, background);
                 EditorGUILayout.LabelField(PSGLocalization.F("{0} images → {1} atlases • {2} unused slots",
@@ -147,6 +156,7 @@ namespace PhotoSystemTools
             {
                 DrawFolder(PSGLocalization.T("Image folder"), ref inputFolder, false);
                 EditorGUILayout.LabelField(PSGLocalization.T("PNG and JPEG • Choose the account's prints or photos folder."), EditorStyles.wordWrappedMiniLabel);
+                includeSubfolders = EditorGUILayout.ToggleLeft(PSGLocalization.T("Include subfolders"), includeSubfolders);
                 DrawFolder(PSGLocalization.T("New atlas folder"), ref outputFolder, true);
                 EditorGUILayout.LabelField(PSGLocalization.T("Use a new folder under Assets/jwwwun. Existing atlases are preserved."), EditorStyles.wordWrappedMiniLabel);
                 EditorGUILayout.Space();
@@ -175,7 +185,8 @@ namespace PhotoSystemTools
                 if (GUILayout.Button(PSGLocalization.T("Cancel"))) operation.Cancel();
             }
             else
-                if (GUILayout.Button(PSGLocalization.T("Build Atlases"), GUILayout.Height(32))) Build();
+                using (new EditorGUI.DisabledScope(!hasImageCount || countError != null || imageCount == 0))
+                    if (GUILayout.Button(PSGLocalization.T("Build Atlases"), GUILayout.Height(32))) Build();
             EditorGUILayout.HelpBox(status, statusType);
             using (new EditorGUI.DisabledScope(operation != null))
             using (new EditorGUILayout.HorizontalScope())
@@ -221,7 +232,7 @@ namespace PhotoSystemTools
                     throw new ArgumentException("Choose a new output folder inside Assets/jwwwun.");
                 var manifest = await PSGAtlasBuilder.BuildAsync(inputFolder, output, background, sort, descending,
                     source.Token, (done, total, message) => { progress = done / (float)total; status = message; if (!closed) Repaint(); }, atlasSize: atlasSize, removeWhiteBorder: removeWhiteBorder,
-                    imageFormat: PSGAtlasBuilder.ImageFormat.PNG, compression: compression, compressionQuality: compressionQuality, imagesPerAtlas: imagesPerAtlas);
+                    imageFormat: PSGAtlasBuilder.ImageFormat.PNG, compression: compression, compressionQuality: compressionQuality, imagesPerAtlas: imagesPerAtlas, includeSubfolders: includeSubfolders);
                 AssetDatabase.Refresh();
                 string assetFolder = "Assets" + output.Substring(Path.GetFullPath(Application.dataPath).Length).Replace('\\', '/');
                 foreach (var atlas in manifest.atlases)
