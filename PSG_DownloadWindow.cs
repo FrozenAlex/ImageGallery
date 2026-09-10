@@ -1,0 +1,241 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Net;
+using VRC.Core;
+using VRC.SDKBase.Editor.Api;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEditor;
+using UnityEngine;
+
+namespace PhotoSystemTools
+{
+    public sealed class PSGDownloadWindow : EditorWindow
+    {
+        // Account and authentication are owned by the VRChat SDK. Image URLs stay in memory.
+        [NonSerialized] private string observedUserId;
+        [NonSerialized] private PSGVRChatClient client;
+        [NonSerialized] private CancellationTokenSource operation;
+        [NonSerialized] private List<VRChatImage> images = new List<VRChatImage>();
+        [SerializeField] private string outputFolder = "";
+        [SerializeField] private bool prints = true, gallery;
+        private Vector2 scroll;
+        private string status = "Sign in to load your VRChat images.";
+        private MessageType statusType = MessageType.Info;
+        private float progress;
+        private bool closed;
+        private bool Busy => operation != null;
+        private bool SignedIn => APIUser.IsLoggedIn && APIUser.CurrentUser != null;
+
+        [MenuItem("Tools/VRChat Image Downloader")]
+        public static void Open() => GetWindow<PSGDownloadWindow>("VRChat Images");
+
+        private void OnEnable()
+        {
+            closed = false;
+            observedUserId = SignedIn ? APIUser.CurrentUser.id : null;
+            minSize = new Vector2(540, 560);
+            if (string.IsNullOrEmpty(outputFolder))
+                outputFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "../PhotoDownloads"));
+        }
+
+        private void OnDisable()
+        {
+            closed = true;
+            operation?.Cancel();
+            client = null;
+            images.Clear();
+        }
+
+        private void OnGUI()
+        {
+            EditorGUILayout.Space(10);
+            EditorGUILayout.LabelField("VRChat Image Downloader", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Download your prints and uploaded gallery photos for the atlas builder.", EditorStyles.wordWrappedLabel);
+            EditorGUILayout.Space(8);
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            using (new EditorGUI.DisabledScope(Busy))
+            {
+                EditorGUILayout.LabelField(SignedIn ? "SDK account: " + APIUser.CurrentUser.displayName : "Sign in through the VRChat SDK", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("Uses the SDK's existing login and two-factor authentication.", EditorStyles.wordWrappedMiniLabel);
+                if (GUILayout.Button(SignedIn ? "Open SDK account panel" : "Open VRChat SDK to sign in"))
+                    EditorApplication.ExecuteMenuItem("VRChat SDK/Show Control Panel");
+            }
+
+            using (new EditorGUI.DisabledScope(Busy))
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    prints = EditorGUILayout.ToggleLeft("Prints", prints, GUILayout.Width(100));
+                    gallery = EditorGUILayout.ToggleLeft("Gallery photos", gallery);
+                    using (new EditorGUI.DisabledScope(!SignedIn || (!prints && !gallery)))
+                        if (GUILayout.Button("Load images", GUILayout.Width(110))) Run(LoadImages);
+                }
+                EditorGUILayout.LabelField("Gallery includes uploaded images; local camera screenshots are not available through the API.", EditorStyles.wordWrappedMiniLabel);
+            }
+
+            int selected = images.Count(i => i.Selected);
+            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUI.DisabledScope(Busy))
+            {
+                EditorGUILayout.LabelField($"{images.Count} images • {selected} selected", EditorStyles.boldLabel);
+                if (GUILayout.Button("All", GUILayout.Width(45))) images.ForEach(i => i.Selected = true);
+                if (GUILayout.Button("None", GUILayout.Width(50))) images.ForEach(i => i.Selected = false);
+            }
+            scroll = EditorGUILayout.BeginScrollView(scroll, GUI.skin.box, GUILayout.MinHeight(110), GUILayout.ExpandHeight(true));
+            using (new EditorGUI.DisabledScope(Busy))
+            {
+                if (images.Count == 0) EditorGUILayout.LabelField("Load images to choose what to download.", EditorStyles.centeredGreyMiniLabel);
+                foreach (var image in images)
+                {
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        image.Selected = EditorGUILayout.Toggle(image.Selected, GUILayout.Width(20));
+                        EditorGUILayout.LabelField(new GUIContent(string.IsNullOrWhiteSpace(image.Title) ? image.Id : image.Title, image.Id));
+                        EditorGUILayout.LabelField(image.Kind == "prints" ? "Print" : "Gallery", GUILayout.Width(50));
+                        EditorGUILayout.LabelField(image.Date.Length >= 10 ? image.Date.Substring(0, 10) : image.Date, GUILayout.Width(82));
+                    }
+                }
+            }
+            EditorGUILayout.EndScrollView();
+
+            using (new EditorGUI.DisabledScope(Busy))
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    outputFolder = EditorGUILayout.TextField("Download folder", outputFolder);
+                    if (GUILayout.Button("Browse", GUILayout.Width(70)))
+                    {
+                        string folder = EditorUtility.OpenFolderPanel("Download VRChat images", outputFolder, "");
+                        if (!string.IsNullOrEmpty(folder)) outputFolder = folder;
+                    }
+                }
+                EditorGUILayout.LabelField("Saved by account into prints / photos folders. Existing PNGs are skipped.", EditorStyles.wordWrappedMiniLabel);
+                using (new EditorGUI.DisabledScope(!SignedIn || selected == 0 || string.IsNullOrWhiteSpace(outputFolder)))
+                    if (GUILayout.Button($"Download selected ({selected})", GUILayout.Height(30))) Run(DownloadSelected);
+            }
+            if (Busy)
+            {
+                EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), progress, status);
+                if (GUILayout.Button("Cancel")) { operation.Cancel(); status = "Cancelling..."; }
+            }
+            EditorGUILayout.HelpBox(status, statusType);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(!Directory.Exists(outputFolder)))
+                    if (GUILayout.Button("Open download folder")) EditorUtility.RevealInFinder(outputFolder);
+                if (GUILayout.Button("Show atlas builder script"))
+                    EditorUtility.RevealInFinder(Path.Combine(Application.dataPath, "jwwwun/Photosystemgenerator/scripts/1. atlas_builder.py"));
+            }
+        }
+
+        private void OnInspectorUpdate()
+        {
+            string userId = SignedIn ? APIUser.CurrentUser.id : null;
+            if (userId != observedUserId)
+            {
+                operation?.Cancel();
+                images.Clear();
+                client = null;
+                observedUserId = userId;
+                status = userId == null ? "Sign in through the VRChat SDK." : "SDK connected. Choose a source and load images.";
+                statusType = MessageType.Info;
+            }
+            Repaint();
+        }
+
+        private void ApiFailure(HttpStatusCode code)
+        {
+            statusType = MessageType.Error;
+            status = code == HttpStatusCode.Unauthorized ? "SDK session expired. Sign in again through the SDK account panel."
+                : (int)code == 429 ? "VRChat is rate limiting requests. Wait a few minutes, then retry."
+                : code == HttpStatusCode.Forbidden ? "VRChat denied access to these images (403). Check your SDK account."
+                : $"VRChat request failed (HTTP {(int)code}). Please try again later.";
+        }
+
+        private async void Run(Func<CancellationToken, Task> work)
+        {
+            if (Busy) return;
+            var source = new CancellationTokenSource();
+            operation = source;
+            statusType = MessageType.Info;
+            progress = 0;
+            try { await work(source.Token); }
+            catch (OperationCanceledException)
+            {
+                status = source.IsCancellationRequested ? "Cancelled. Completed downloads are kept." : "Request timed out. Please try again.";
+            }
+            catch (ApiErrorException e) { ApiFailure(e.StatusCode); }
+            catch (RequestFailedException e) { ApiFailure(e.StatusCode); }
+            catch (HttpRequestException) { status = "Connection failed. Check your internet connection and retry."; statusType = MessageType.Error; }
+            catch (Exception e) { status = e.Message; statusType = MessageType.Error; }
+            finally
+            {
+                operation = null;
+                source.Dispose();
+                if (!closed) Repaint();
+            }
+        }
+
+        private async Task LoadImages(CancellationToken token)
+        {
+            images.Clear();
+            var activeClient = new PSGVRChatClient();
+            client = activeClient;
+            images = await activeClient.ListImages(prints, gallery, s => { status = s; if (!closed) Repaint(); }, token);
+            status = images.Count == 0 ? "No downloadable images found for the selected sources." : $"Loaded {images.Count} images. Select images to download.";
+        }
+
+        private async Task DownloadSelected(CancellationToken token)
+        {
+            var selection = images.Where(i => i.Selected).ToArray();
+            var activeClient = client;
+            if (activeClient == null) throw new InvalidOperationException("Load images for the current SDK account first.");
+            string accountFolder = Path.Combine(Path.GetFullPath(outputFolder), PSGVRChatClient.SafeName(activeClient.UserId));
+            int saved = 0, skipped = 0;
+            for (int i = 0; i < selection.Length; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                var image = selection[i];
+                string folder = Path.Combine(accountFolder, image.Kind);
+                Directory.CreateDirectory(folder);
+                string path = Path.Combine(folder, PSGVRChatClient.SafeName(image.Id) + ".png");
+                status = $"Downloading {i + 1} / {selection.Length}...";
+                Repaint();
+                if (File.Exists(path) && new FileInfo(path).Length > 0) skipped++;
+                else
+                {
+                    var bytes = await activeClient.Download(image, token);
+                    token.ThrowIfCancellationRequested();
+                    // Decode and normalize to PNG so the atlas builder gets real image files.
+                    var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    try
+                    {
+                        if (!ImageConversion.LoadImage(texture, bytes))
+                            throw new InvalidDataException("Downloaded file could not be decoded as an image.");
+                        string temporary = path + ".partial";
+                        try
+                        {
+                            File.WriteAllBytes(temporary, texture.EncodeToPNG());
+                            if (File.Exists(path)) File.Delete(path); // Replace an empty, incomplete file only.
+                            File.Move(temporary, path);
+                        }
+                        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+                        saved++;
+                    }
+                    finally { DestroyImmediate(texture); }
+                    if (i < selection.Length - 1) await Task.Delay(1000, token);
+                }
+                progress = (i + 1f) / selection.Length;
+            }
+            AssetDatabase.Refresh();
+            status = $"Done: {saved} downloaded, {skipped} already saved. Use the account's prints or photos folder as the atlas input.";
+        }
+    }
+}
+#endif
