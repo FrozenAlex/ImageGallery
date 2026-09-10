@@ -15,7 +15,7 @@ namespace PhotoSystemTools
         internal static void BuildShrinkControl(GameObject root, AnimatorController controller,
             string generatedRoot, string instanceName)
         {
-            var viewer = root.transform.Find("MainViewer")?.GetComponent<SkinnedMeshRenderer>();
+            var viewer = root.transform.Find(MainViewerPath)?.GetComponent<SkinnedMeshRenderer>();
             if (viewer == null || viewer.sharedMesh == null)
                 throw new InvalidDataException("MainViewer needs a skinned mesh with a Shrink blendshape.");
             int shapeIndex = -1;
@@ -51,7 +51,7 @@ namespace PhotoSystemTools
             {
                 var clip = new AnimationClip { name = instanceName + "_Shrink_" + (i * 100) };
                 AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(
-                    "MainViewer", typeof(SkinnedMeshRenderer),
+                    MainViewerPath, typeof(SkinnedMeshRenderer),
                     "blendShape." + viewer.sharedMesh.GetBlendShapeName(shapeIndex)),
                     AnimationCurve.Constant(0f, 1f, i * 100f));
                 AssetDatabase.CreateAsset(clip, generatedRoot + "/Animations/" + clip.name + ".anim");

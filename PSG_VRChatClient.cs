@@ -74,7 +74,6 @@ namespace PhotoSystemTools
                 // Some versions of the prints endpoint ignore pagination entirely.
                 if (added == 0) return results;
                 offset += page.Count;
-                await Task.Delay(1000, token);
             }
             throw new InvalidOperationException("Image list exceeded 20,000 records. Narrow the source and retry.");
         }

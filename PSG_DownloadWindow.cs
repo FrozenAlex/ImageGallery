@@ -286,7 +286,6 @@ namespace PhotoSystemTools
                         saved++;
                     }
                     finally { DestroyImmediate(texture); }
-                    if (i < selection.Length - 1) await Task.Delay(1000, token);
                 }
                 progress = (i + 1f) / selection.Length;
             }

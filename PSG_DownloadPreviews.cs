@@ -48,12 +48,11 @@ namespace PhotoSystemTools
                 foreach (var image in snapshot)
                 {
                     token.ThrowIfCancellationRequested();
-                    bool remote = false;
                     try
                     {
                         string localPath = Path.Combine(downloadFolder, PSGVRChatClient.SafeName(activeClient.UserId),
                             image.Kind, PSGVRChatClient.SafeName(image.Id) + ".png");
-                        remote = !File.Exists(localPath);
+                        bool remote = !File.Exists(localPath);
                         byte[] bytes = remote ? await activeClient.Download(image, token)
                             : await Task.Run(() => File.ReadAllBytes(localPath), token);
                         token.ThrowIfCancellationRequested();
@@ -67,7 +66,6 @@ namespace PhotoSystemTools
                         if (!token.IsCancellationRequested) failedPreviews.Add(image);
                     }
                     if (!closed) Repaint();
-                    if (remote) await Task.Delay(1000, token);
                 }
             }
             catch (OperationCanceledException) { }

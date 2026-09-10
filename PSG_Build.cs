@@ -85,12 +85,13 @@ namespace PhotoSystemTools
             }
             AssetDatabase.SaveAssets();
 
-            // --- instantiate the user's prefab (keep original name: VRCFury paths depend on it) ---
+            // --- instantiate the template and allow the drop holders to own its children ---
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab == null)
                 throw new FileNotFoundException(
                     PSGLocalization.F("Prefab not found at {0}. Update PrefabPath in PSG_Build.cs.", PrefabPath).ToString());
             var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
 
             var viewerTf = root.transform.Find("MainViewer");
             if (viewerTf == null)
@@ -140,6 +141,8 @@ namespace PhotoSystemTools
                 }
             }
 
+            PrepareWorldDrop(root, addGrid);
+
             // --- clips (bound to whatever renderer type MainViewer actually has) ---
             string clipsFolder = generatedRoot + "/Animations";
             Directory.CreateDirectory(Path.Combine(projectRoot, clipsFolder));
@@ -151,7 +154,7 @@ namespace PhotoSystemTools
                 AnimationUtility.SetObjectReferenceCurve(c,
                     new EditorCurveBinding
                     {
-                        path = "MainViewer", type = viewerRendererType,
+                        path = MainViewerPath, type = viewerRendererType,
                         propertyName = "m_Materials.Array.data[0]",
                     },
                     new[] { new ObjectReferenceKeyframe { time = 0f, value = viewerMats[e.photoIndex] } });
@@ -190,7 +193,7 @@ namespace PhotoSystemTools
                 smG.defaultState = off;
 
                 var onClip = new AnimationClip { name = $"{instanceName}_GridOn" };
-                onClip.SetCurve("GridView", typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0f, 1f, 1f));
+                onClip.SetCurve(GridViewPath, typeof(GameObject), "m_IsActive", AnimationCurve.Constant(0f, 1f, 1f));
                 AssetDatabase.CreateAsset(onClip, $"{clipsFolder}/{onClip.name}.anim");
                 var on = smG.AddState("On");
                 on.motion = onClip;
@@ -211,7 +214,7 @@ namespace PhotoSystemTools
                 smH.defaultState = shown;
 
                 var hiddenClip = new AnimationClip { name = $"{instanceName}_ViewerHidden" };
-                hiddenClip.SetCurve("MainViewer", typeof(GameObject), "m_IsActive",
+                hiddenClip.SetCurve(MainViewerPath, typeof(GameObject), "m_IsActive",
                     AnimationCurve.Constant(0f, 1f, 0f));
                 AssetDatabase.CreateAsset(hiddenClip, $"{clipsFolder}/{hiddenClip.name}.anim");
                 var hidden = smH.AddState("Hidden");
@@ -237,6 +240,7 @@ namespace PhotoSystemTools
             BuildMAIntegration(root, ctrl, entries, generatedRoot, atlases,
                 instanceName, pIndex, pGrid, pHide, addGrid);
             BuildShrinkControl(root, ctrl, generatedRoot, instanceName);
+            BuildWorldDropControls(root, ctrl, generatedRoot, instanceName, addGrid);
             ApplyMenuIcons(root);
             AssetDatabase.SaveAssets();
 
