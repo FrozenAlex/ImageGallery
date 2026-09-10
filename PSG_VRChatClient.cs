@@ -34,7 +34,7 @@ namespace PhotoSystemTools
         }
 
         public async Task<List<VRChatImage>> ListImages(bool prints, bool gallery,
-            Action<string> status, CancellationToken token)
+            Action<PSGText> status, CancellationToken token)
         {
             EnsureAccount();
             var results = new List<VRChatImage>();
@@ -46,14 +46,14 @@ namespace PhotoSystemTools
         }
 
         private async Task<List<VRChatImage>> ListKind(string path, string kind,
-            Action<string> status, CancellationToken token)
+            Action<PSGText> status, CancellationToken token)
         {
             var results = new List<VRChatImage>();
             var seen = new HashSet<string>();
             for (int offset = 0; offset < 20000;)
             {
                 token.ThrowIfCancellationRequested();
-                status($"Loading {kind}: {results.Count} images found...");
+                status(PSGLocalization.F("Loading {0}: {1} images found...", new PSGText(kind == "prints" ? "Prints" : "Gallery photos"), results.Count));
                 EnsureAccount();
                 var query = new Dictionary<string, string> { ["n"] = "100", ["offset"] = offset.ToString() };
                 if (kind == "photos") query["tag"] = "gallery";

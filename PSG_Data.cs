@@ -19,6 +19,10 @@ namespace PhotoSystemTools
         public int cell_size;
         public int slots_per_atlas;
         public string background_mode;
+        public string sort_by;
+        public string sort_order;
+        public bool remove_white_border;
+        public int cropped_images;
         public List<AtlasInfo> atlases;
     }
 

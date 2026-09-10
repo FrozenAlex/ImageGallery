@@ -25,7 +25,7 @@ namespace PhotoSystemTools
         [SerializeField] private bool prints = true, gallery;
         private Vector2 scroll;
         private float headerHeight = 200f, footerHeight = 150f;
-        private string status = "Sign in to load your VRChat images.";
+        private PSGText status = "Sign in to load your VRChat images.";
         private MessageType statusType = MessageType.Info;
         private float progress;
         private bool closed;
@@ -33,13 +33,14 @@ namespace PhotoSystemTools
         private bool SignedIn => APIUser.IsLoggedIn && APIUser.CurrentUser != null;
 
         [MenuItem("Tools/VRChat Image Downloader")]
-        public static void Open() => GetWindow<PSGDownloadWindow>("VRChat Images");
+        public static void Open() => GetWindow<PSGDownloadWindow>(PSGLocalization.T("VRChat Images"));
 
         private void OnEnable()
         {
             closed = false;
+            PSGLocalization.Watch(this, "VRChat Images");
             observedUserId = SignedIn ? APIUser.CurrentUser.id : null;
-            minSize = new Vector2(540, 560);
+            minSize = new Vector2(660, 600);
             if (string.IsNullOrEmpty(outputFolder))
                 outputFolder = Path.GetFullPath(Path.Combine(Application.dataPath, "../PhotoDownloads"));
         }
@@ -92,17 +93,18 @@ namespace PhotoSystemTools
 
         private void DrawHeader(int selected)
         {
+            PSGLocalization.DrawSelector();
             EditorGUILayout.Space(4, false);
-            EditorGUILayout.LabelField("VRChat Image Downloader", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("Download your prints and uploaded gallery photos for the atlas builder.", EditorStyles.wordWrappedLabel);
+            EditorGUILayout.LabelField(PSGLocalization.T("VRChat Image Downloader"), EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(PSGLocalization.T("Download your prints and uploaded gallery photos for the atlas builder."), EditorStyles.wordWrappedLabel);
             EditorGUILayout.Space(8, false);
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             using (new EditorGUI.DisabledScope(Busy))
             {
-                EditorGUILayout.LabelField(SignedIn ? "SDK account: " + APIUser.CurrentUser.displayName : "Sign in through the VRChat SDK", EditorStyles.boldLabel);
-                EditorGUILayout.LabelField("Uses the SDK's existing login and two-factor authentication.", EditorStyles.wordWrappedMiniLabel);
-                if (GUILayout.Button(SignedIn ? "Open SDK account panel" : "Open VRChat SDK to sign in"))
+                EditorGUILayout.LabelField(SignedIn ? PSGLocalization.F("SDK account: {0}", APIUser.CurrentUser.displayName).ToString() : PSGLocalization.T("Sign in through the VRChat SDK"), EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(PSGLocalization.T("Uses the SDK's existing login and two-factor authentication."), EditorStyles.wordWrappedMiniLabel);
+                if (GUILayout.Button(SignedIn ? PSGLocalization.T("Open SDK account panel") : PSGLocalization.T("Open VRChat SDK to sign in")))
                     EditorApplication.ExecuteMenuItem("VRChat SDK/Show Control Panel");
             }
 
@@ -110,20 +112,20 @@ namespace PhotoSystemTools
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    prints = EditorGUILayout.ToggleLeft("Prints", prints, GUILayout.Width(100));
-                    gallery = EditorGUILayout.ToggleLeft("Gallery photos", gallery);
+                    prints = EditorGUILayout.ToggleLeft(PSGLocalization.T("Prints"), prints, GUILayout.Width(100));
+                    gallery = EditorGUILayout.ToggleLeft(PSGLocalization.T("Gallery photos"), gallery);
                     using (new EditorGUI.DisabledScope(!SignedIn || (!prints && !gallery)))
-                        if (GUILayout.Button("Load images", GUILayout.Width(110))) Run(LoadImages);
+                        if (GUILayout.Button(PSGLocalization.T("Load images"), GUILayout.Width(150))) Run(LoadImages);
                 }
-                EditorGUILayout.LabelField("Gallery includes uploaded images; local camera screenshots are not available through the API.", EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(PSGLocalization.T("Gallery includes uploaded images; local camera screenshots are not available through the API."), EditorStyles.wordWrappedMiniLabel);
             }
 
             using (new EditorGUILayout.HorizontalScope())
             using (new EditorGUI.DisabledScope(Busy))
             {
-                EditorGUILayout.LabelField($"{images.Count} images • {selected} selected", EditorStyles.boldLabel);
-                if (GUILayout.Button("All", GUILayout.Width(45))) images.ForEach(i => i.Selected = true);
-                if (GUILayout.Button("None", GUILayout.Width(50))) images.ForEach(i => i.Selected = false);
+                EditorGUILayout.LabelField(PSGLocalization.F("{0} images • {1} selected", images.Count, selected).ToString(), EditorStyles.boldLabel);
+                if (GUILayout.Button(PSGLocalization.T("All"), GUILayout.Width(45))) images.ForEach(i => i.Selected = true);
+                if (GUILayout.Button(PSGLocalization.T("None"), GUILayout.Width(115))) images.ForEach(i => i.Selected = false);
             }
         }
 
@@ -132,7 +134,7 @@ namespace PhotoSystemTools
             scroll = EditorGUILayout.BeginScrollView(scroll, GUI.skin.box, GUILayout.Height(height), GUILayout.ExpandWidth(true));
             using (new EditorGUI.DisabledScope(Busy))
             {
-                if (images.Count == 0) EditorGUILayout.LabelField("Load images to choose what to download.", EditorStyles.centeredGreyMiniLabel);
+                if (images.Count == 0) EditorGUILayout.LabelField(PSGLocalization.T("Load images to choose what to download."), EditorStyles.centeredGreyMiniLabel);
                 foreach (var image in images)
                 {
                     using (new EditorGUILayout.HorizontalScope())
@@ -140,7 +142,7 @@ namespace PhotoSystemTools
                         image.Selected = EditorGUILayout.Toggle(image.Selected, GUILayout.Width(20), GUILayout.Height(PreviewSize));
                         DrawPreview(image);
                         EditorGUILayout.LabelField(new GUIContent(string.IsNullOrWhiteSpace(image.Title) ? image.Id : image.Title, image.Id), GUILayout.Height(PreviewSize));
-                        EditorGUILayout.LabelField(image.Kind == "prints" ? "Print" : "Gallery", GUILayout.Width(50), GUILayout.Height(PreviewSize));
+                        EditorGUILayout.LabelField(image.Kind == "prints" ? PSGLocalization.T("Print") : PSGLocalization.T("Gallery"), GUILayout.Width(80), GUILayout.Height(PreviewSize));
                         EditorGUILayout.LabelField(image.Date.Length >= 10 ? image.Date.Substring(0, 10) : image.Date, GUILayout.Width(82), GUILayout.Height(PreviewSize));
                     }
                 }
@@ -155,29 +157,29 @@ namespace PhotoSystemTools
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    outputFolder = EditorGUILayout.TextField("Download folder", outputFolder);
-                    if (GUILayout.Button("Browse", GUILayout.Width(70)))
+                    outputFolder = EditorGUILayout.TextField(PSGLocalization.T("Download folder"), outputFolder);
+                    if (GUILayout.Button(PSGLocalization.T("Browse"), GUILayout.Width(70)))
                     {
-                        string folder = EditorUtility.OpenFolderPanel("Download VRChat images", outputFolder, "");
+                        string folder = EditorUtility.OpenFolderPanel(PSGLocalization.T("Download VRChat images"), outputFolder, "");
                         if (!string.IsNullOrEmpty(folder)) outputFolder = folder;
                     }
                 }
-                EditorGUILayout.LabelField("Saved by account into prints / photos folders. Existing PNGs are skipped.", EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.LabelField(PSGLocalization.T("Saved by account into prints / photos folders. Existing PNGs are skipped."), EditorStyles.wordWrappedMiniLabel);
                 using (new EditorGUI.DisabledScope(!SignedIn || selected == 0 || string.IsNullOrWhiteSpace(outputFolder)))
-                    if (GUILayout.Button($"Download selected ({selected})", GUILayout.Height(30))) Run(DownloadSelected);
+                    if (GUILayout.Button(PSGLocalization.F("Download selected ({0})", selected).ToString(), GUILayout.Height(30))) Run(DownloadSelected);
             }
             if (Busy)
             {
                 EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), progress, status);
-                if (GUILayout.Button("Cancel")) { operation.Cancel(); status = "Cancelling..."; }
+                if (GUILayout.Button(PSGLocalization.T("Cancel"))) { operation.Cancel(); status = "Cancelling..."; }
             }
             EditorGUILayout.HelpBox(status, statusType);
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(!Directory.Exists(outputFolder)))
-                    if (GUILayout.Button("Open download folder")) EditorUtility.RevealInFinder(outputFolder);
-                if (GUILayout.Button("Show atlas builder script"))
-                    EditorUtility.RevealInFinder(Path.Combine(Application.dataPath, "jwwwun/Photosystemgenerator/scripts/1. atlas_builder.py"));
+                    if (GUILayout.Button(PSGLocalization.T("Open download folder"))) EditorUtility.RevealInFinder(outputFolder);
+                if (GUILayout.Button(PSGLocalization.T("Open Atlas Builder")))
+                    PSGAtlasWindow.OpenWithInput(client == null ? outputFolder : Path.Combine(outputFolder, PSGVRChatClient.SafeName(client.UserId), prints ? "prints" : "photos"));
             }
         }
 
@@ -200,10 +202,13 @@ namespace PhotoSystemTools
         private void ApiFailure(HttpStatusCode code)
         {
             statusType = MessageType.Error;
-            status = code == HttpStatusCode.Unauthorized ? "SDK session expired. Sign in again through the SDK account panel."
-                : (int)code == 429 ? "VRChat is rate limiting requests. Wait a few minutes, then retry."
-                : code == HttpStatusCode.Forbidden ? "VRChat denied access to these images (403). Check your SDK account."
-                : $"VRChat request failed (HTTP {(int)code}). Please try again later.";
+            if (code == HttpStatusCode.Unauthorized)
+                status = "SDK session expired. Sign in again through the SDK account panel.";
+            else if ((int)code == 429)
+                status = "VRChat is rate limiting requests. Wait a few minutes, then retry.";
+            else if (code == HttpStatusCode.Forbidden)
+                status = "VRChat denied access to these images (403). Check your SDK account.";
+            else status = PSGLocalization.F("VRChat request failed (HTTP {0}). Please try again later.", (int)code);
         }
 
         private async void Run(Func<CancellationToken, Task> work)
@@ -240,7 +245,7 @@ namespace PhotoSystemTools
             token.ThrowIfCancellationRequested();
             _ = LoadPreviews(activeClient, images.ToArray(), string.IsNullOrWhiteSpace(outputFolder)
                 ? Path.GetFullPath(Path.Combine(Application.dataPath, "../PhotoDownloads")) : outputFolder);
-            status = images.Count == 0 ? "No downloadable images found for the selected sources." : $"Loaded {images.Count} images. Select images to download.";
+            status = images.Count == 0 ? new PSGText("No downloadable images found for the selected sources.") : PSGLocalization.F("Loaded {0} images. Select images to download.", images.Count);
         }
 
         private async Task DownloadSelected(CancellationToken token)
@@ -257,7 +262,7 @@ namespace PhotoSystemTools
                 string folder = Path.Combine(accountFolder, image.Kind);
                 Directory.CreateDirectory(folder);
                 string path = Path.Combine(folder, PSGVRChatClient.SafeName(image.Id) + ".png");
-                status = $"Downloading {i + 1} / {selection.Length}...";
+                status = PSGLocalization.F("Downloading {0} / {1}...", i + 1, selection.Length);
                 Repaint();
                 if (File.Exists(path) && new FileInfo(path).Length > 0) skipped++;
                 else
@@ -286,7 +291,7 @@ namespace PhotoSystemTools
                 progress = (i + 1f) / selection.Length;
             }
             AssetDatabase.Refresh();
-            status = $"Done: {saved} downloaded, {skipped} already saved. Use the account's prints or photos folder as the atlas input.";
+            status = PSGLocalization.F("Done: {0} downloaded, {1} already saved. Use the account's prints or photos folder as the atlas input.", saved, skipped);
         }
     }
 }

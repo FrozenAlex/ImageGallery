@@ -18,8 +18,7 @@ namespace PhotoSystemTools
         // Prefab saved by the window must exclude nothing- keep full prefab
 
         public static GameObject BuildPhotoSystem(
-            string manifestFolder, string instanceName, string generatedRoot, bool addGrid,
-            bool removeWhiteBorder = false)
+            string manifestFolder, string instanceName, string generatedRoot, bool addGrid)
         {
             string projectRoot = Path.GetFullPath(Application.dataPath + "/..");
 
@@ -42,12 +41,9 @@ namespace PhotoSystemTools
                 string p = manifestFolder.TrimEnd('/') + "/" + a.file;
                 ConfigureTextureImport(p);
                 var t = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
-                if (t == null) throw new FileNotFoundException($"Atlas not found: {p}");
+                if (t == null) throw new FileNotFoundException(PSGLocalization.F("Atlas not found: {0}", p).ToString());
                 atlases.Add(t);
             }
-
-            if (removeWhiteBorder)
-                atlases = PrepareBorderlessAtlases(atlases, manifest, generatedRoot);
 
             // --- entries (UVs inset 1.5 texels to avoid edge bleed) ---
             var entries = new List<PhotoEntry>();
@@ -93,7 +89,7 @@ namespace PhotoSystemTools
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab == null)
                 throw new FileNotFoundException(
-                    $"Prefab not found at {PrefabPath}. Update PrefabPath in PSG_Build.cs.");
+                    PSGLocalization.F("Prefab not found at {0}. Update PrefabPath in PSG_Build.cs.", PrefabPath).ToString());
             var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
 
             var viewerTf = root.transform.Find("MainViewer");

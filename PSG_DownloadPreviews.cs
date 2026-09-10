@@ -25,7 +25,7 @@ namespace PhotoSystemTools
             if (previews.TryGetValue(image, out var texture) && texture != null)
                 GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit, true);
             else
-                GUI.Label(rect, failedPreviews.Contains(image) ? "No preview" : "Loading...", EditorStyles.centeredGreyMiniLabel);
+                GUI.Label(rect, PSGLocalization.T(failedPreviews.Contains(image) ? "No preview" : "Loading..."), EditorStyles.centeredGreyMiniLabel);
         }
 
         private void ClearPreviews()

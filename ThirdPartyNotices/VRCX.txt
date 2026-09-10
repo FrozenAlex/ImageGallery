@@ -6,6 +6,6 @@ Retrieved 2026-09-10. Copyright (c) 2019-2026 pypy and individual contributors.
 Licensed under MIT; see VRCX-LICENSE.txt.
 
 VRCX crops a 2048 x 1440 canvas to 1920 x 1080 at top-left offset (64, 69).
-Our adaptation first locates the print inside transparent atlas padding and
+Our adaptation locates the print in the source image before atlas packing and
 converts the crop to Unity's bottom-left pixel coordinates. Other dimensions
 use the project's separate conservative white-frame detector.
