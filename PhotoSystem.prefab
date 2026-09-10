@@ -114,7 +114,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   version: 3
   unityVersion: 2022.3.22f1
-  vrcfuryVersion: 1.1427.0
+  vrcfuryVersion: 1.1429.0
   somethingIsBroken: 0
   config:
     features: []
@@ -142,13 +142,13 @@ MonoBehaviour:
         exclusiveTag: 
         resetPhysbones: []
         hasExitTime: 0
-        enableIcon: 0
+        enableIcon: 1
         icon:
           version: 1
           fileID: 0
           guid: 
           id: 
-          objRef: {fileID: 0}
+          objRef: {fileID: 2800000, guid: 469e21882a9869640828a9707211142f, type: 3}
         enableDriveGlobalParam: 0
         driveGlobalParam: 
         separateLocal: 0
@@ -197,7 +197,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   version: 3
   unityVersion: 2022.3.22f1
-  vrcfuryVersion: 1.1427.0
+  vrcfuryVersion: 1.1429.0
   somethingIsBroken: 0
   config:
     features: []
@@ -225,13 +225,13 @@ MonoBehaviour:
         exclusiveTag: 
         resetPhysbones: []
         hasExitTime: 0
-        enableIcon: 0
+        enableIcon: 1
         icon:
           version: 1
           fileID: 0
           guid: 
           id: 
-          objRef: {fileID: 0}
+          objRef: {fileID: 2800000, guid: ebb6e4b5daea3b54c84df75f0570545f, type: 3}
         enableDriveGlobalParam: 0
         driveGlobalParam: 
         separateLocal: 0
@@ -283,7 +283,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: 
-    icon: {fileID: 0}
+    icon: {fileID: 2800000, guid: af13f3c5582900b4781fd11782d58338, type: 3}
     type: 103
     parameter:
       name: 

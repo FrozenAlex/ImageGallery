@@ -236,6 +236,9 @@ namespace PhotoSystemTools
 
             BuildMAIntegration(root, ctrl, entries, generatedRoot, atlases,
                 instanceName, pIndex, pGrid, pHide, addGrid);
+            BuildShrinkControl(root, ctrl, generatedRoot, instanceName);
+            ApplyMenuIcons(root);
+            AssetDatabase.SaveAssets();
 
             AssetDatabase.Refresh();
             return root;
