@@ -18,7 +18,8 @@ namespace PhotoSystemTools
         // Prefab saved by the window must exclude nothing- keep full prefab
 
         public static GameObject BuildPhotoSystem(
-            string manifestFolder, string instanceName, string generatedRoot, bool addGrid)
+            string manifestFolder, string instanceName, string generatedRoot, bool addGrid,
+            bool removeWhiteBorder = false)
         {
             string projectRoot = Path.GetFullPath(Application.dataPath + "/..");
 
@@ -44,6 +45,9 @@ namespace PhotoSystemTools
                 if (t == null) throw new FileNotFoundException($"Atlas not found: {p}");
                 atlases.Add(t);
             }
+
+            if (removeWhiteBorder)
+                atlases = PrepareBorderlessAtlases(atlases, manifest, generatedRoot);
 
             // --- entries (UVs inset 1.5 texels to avoid edge bleed) ---
             var entries = new List<PhotoEntry>();

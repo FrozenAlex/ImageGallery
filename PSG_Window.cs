@@ -14,6 +14,7 @@ namespace PhotoSystemTools
         private string[] candidates;
         private int selected = -1;
         private bool addGrid = true;
+        [SerializeField] private bool removeWhiteBorder;
 
         // Scan root - only this subtree is searched for manifest.json
         private const string ScanRoot = "Assets/jwwwun";
@@ -65,6 +66,11 @@ namespace PhotoSystemTools
                 EditorGUILayout.Space();
                 addGrid = EditorGUILayout.Toggle(new GUIContent(
                     "Add Grid View (extra mesh + materials per atlas)"), addGrid);
+                removeWhiteBorder = EditorGUILayout.Toggle(new GUIContent(
+                    "Remove white print border",
+                    "Remove the standard print frame, or detect white frames on other sizes. Applies to viewer, grid and thumbnails; originals are preserved."), removeWhiteBorder);
+                if (removeWhiteBorder)
+                    EditorGUILayout.HelpBox("Removes the standard print frame while preserving white areas inside the photo. Other sizes use automatic frame detection. Originals stay unchanged.", MessageType.Info);
 
                 EditorGUILayout.Space();
                 if (GUILayout.Button("Build", GUILayout.Height(32))) Build();
@@ -78,7 +84,7 @@ namespace PhotoSystemTools
                 var (name, folder) = AllocateInstance();
                 Debug.Log($"[PhotoSystem] '{name}' from {candidates[selected]} -> {folder}");
                 var root = PhotoSystemGenerator.BuildPhotoSystem(
-                    candidates[selected], name, folder, addGrid);
+                    candidates[selected], name, folder, addGrid, removeWhiteBorder);
 
                 // Save a prefab of the generated system inside its own folder
                 string prefabDir = Path.Combine(
