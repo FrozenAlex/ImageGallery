@@ -32,10 +32,10 @@ namespace PhotoSystemTools
             if (addGrid)
                 prms.parameters.Add(new ParameterConfig { nameOrPrefix = pGrid,
                     syncType = ParameterSyncType.Bool, saved = false,
-                    defaultValue = 0, hasExplicitDefaultValue = true, localOnly = true });
+                    defaultValue = 0, hasExplicitDefaultValue = true, localOnly = false });
             prms.parameters.Add(new ParameterConfig { nameOrPrefix = pHide,
                 syncType = ParameterSyncType.Bool, saved = false,
-                defaultValue = 0, hasExplicitDefaultValue = true, localOnly = true });
+                defaultValue = 0, hasExplicitDefaultValue = true, localOnly = false });
 
             // NOTE: root MenuItem submenu comes from the prefab itself - not added here.
 
