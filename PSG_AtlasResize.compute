@@ -1,0 +1,37 @@
+#pragma kernel ResizeIntoAtlas
+
+Texture2D<float4> _Source;
+RWTexture2D<float4> _Atlas;
+int2 _RegionOrigin;
+int2 _RegionSize;
+int2 _TargetOrigin;
+int2 _TargetSize;
+float _Scale;
+float4 _Background;
+
+float4 Premultiply(float4 color)
+{
+    color.rgb *= color.a;
+    return color;
+}
+
+[numthreads(8, 8, 1)]
+void ResizeIntoAtlas(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= (uint2)_TargetSize)) return;
+    // Pixel-center mapping matches the CPU packer. Clamp to the cropped photo,
+    // so interpolation never pulls a white frame back into the image.
+    float2 source = _RegionOrigin + clamp((float2(id.xy) + 0.5) / _Scale - 0.5,
+        float2(0, 0), float2(_RegionSize - 1));
+    int2 p0 = (int2)source;
+    int2 p1 = min(p0 + 1, _RegionOrigin + _RegionSize - 1);
+    float2 fraction = source - p0;
+    float4 a = Premultiply(_Source.Load(int3(p0, 0)));
+    float4 b = Premultiply(_Source.Load(int3(p1.x, p0.y, 0)));
+    float4 c = Premultiply(_Source.Load(int3(p0.x, p1.y, 0)));
+    float4 d = Premultiply(_Source.Load(int3(p1, 0)));
+    float4 filtered = lerp(lerp(a, b, fraction.x), lerp(c, d, fraction.x), fraction.y);
+    float4 result = filtered + Premultiply(_Background) * (1.0 - filtered.a);
+    if (result.a > 0) result.rgb /= result.a;
+    _Atlas[_TargetOrigin + int2(id.xy)] = result;
+}

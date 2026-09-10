@@ -15,6 +15,21 @@ namespace PhotoSystemTools
     {
         internal static readonly Dictionary<string, (string ja, string ru)> Translations = new Dictionary<string, (string ja, string ru)>
         {
+            { "Packs four images per atlas, preserving proportions.", ("比率を保ち、アトラスごとに画像を4枚配置します。", "Размещает по четыре изображения в атласе, сохраняя пропорции.") },
+            { "Atlas size", ("アトラスサイズ", "Размер атласа") },
+            { "Each photo fits within {0} × {0} pixels. Smaller atlases use less memory and disk space.", ("各写真は {0} × {0} ピクセル以内に収まります。小さいアトラスほどメモリとディスク容量を節約できます。", "Каждое фото помещается в {0} × {0} пикселей. Меньшие атласы занимают меньше памяти и места на диске.") },
+            { "Unity texture compression", ("Unityテクスチャ圧縮", "Сжатие текстур Unity") },
+            { "Uncompressed", ("非圧縮", "Без сжатия") },
+            { "Compressed", ("圧縮", "Сжатие") },
+            { "Crunch (smaller download)", ("Crunch（ダウンロード容量削減）", "Crunch (меньше загрузка)") },
+            { "Crunch quality", ("Crunch品質", "Качество Crunch") },
+            { "Texture compression reduces avatar texture memory. Crunch also reduces download size but takes longer to import; it does not shrink the source image file.", ("テクスチャ圧縮はアバターのテクスチャメモリを削減します。Crunchはダウンロード容量も削減しますが、インポートに時間がかかります。元の画像ファイルの容量は変わりません。", "Сжатие уменьшает память текстур аватара. Crunch также уменьшает размер загрузки, но импорт занимает больше времени. Размер исходного файла не меняется.") },
+            { "Image file format", ("画像ファイル形式", "Формат файла изображения") },
+            { "PNG (lossless, transparency)", ("PNG（可逆圧縮・透過対応）", "PNG (без потерь, прозрачность)") },
+            { "JPEG (smaller, opaque)", ("JPEG（小容量・透過なし）", "JPEG (меньше размер, без прозрачности)") },
+            { "JPEG quality", ("JPEG品質", "Качество JPEG") },
+            { "JPEG needs a black or white background. Use PNG for transparency.", ("JPEGには黒または白の背景が必要です。透過にはPNGを使用してください。", "Для JPEG нужен чёрный или белый фон. Для прозрачности используйте PNG.") },
+            { "Saving atlas {0}...", ("アトラス {0} を保存中...", "Сохранение атласа {0}...") },
             { "Manifest contains no atlases.", ("マニフェストにアトラスがありません。", "В манифесте нет атласов.") },
             { "No populated photo slots.", ("写真が配置されたスロットがありません。", "Нет заполненных слотов фотографий.") },
             { "Prefab has no child named 'MainViewer'.", ("プレハブに「MainViewer」という子オブジェクトがありません。", "В префабе нет дочернего объекта MainViewer.") },

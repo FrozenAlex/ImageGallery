@@ -21,6 +21,10 @@ namespace PhotoSystemTools
         public string background_mode;
         public string sort_by;
         public string sort_order;
+        public string image_format;
+        public int image_quality;
+        public string texture_compression;
+        public int compression_quality;
         public bool remove_white_border;
         public int cropped_images;
         public List<AtlasInfo> atlases;

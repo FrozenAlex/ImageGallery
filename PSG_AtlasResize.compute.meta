@@ -1,7 +1,6 @@
 fileFormatVersion: 2
-guid: aa3755f292e4b3546aaef72b04e0000e
-folderAsset: yes
-DefaultImporter:
+guid: dd781332d8f5782488836fb8ef215e42
+ComputeShaderImporter:
   externalObjects: {}
   userData: 
   assetBundleName: 

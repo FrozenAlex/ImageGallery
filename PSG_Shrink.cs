@@ -67,11 +67,7 @@ namespace PhotoSystemTools
             layer.stateMachine.defaultState = state;
             controller.layers = layers;
 
-            var menu = new GameObject("MI_Shrink");
-            menu.transform.SetParent(root.transform.Find("MI_Setting"), false);
-            var item = menu.AddComponent<ModularAvatarMenuItem>();
-            item.label = "Shrink";
-            SetControl(item, PortableControlType.RadialPuppet, parameter);
+            BindTemplateMenuParameter(root, "MI_Setting/MI_Shrink", parameter, radial: true);
             EditorUtility.SetDirty(controller);
         }
     }

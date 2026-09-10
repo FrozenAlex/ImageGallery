@@ -39,12 +39,6 @@ namespace PhotoSystemTools
 
             // NOTE: root MenuItem submenu comes from the prefab itself - not added here.
 
-            // --- head attachment ---
-            var proxy = root.AddComponent<ModularAvatarBoneProxy>();
-            proxy.boneReference = HumanBodyBones.Chest;
-            proxy.attachmentMode = BoneProxyAttachmentMode.AsChildKeepWorldPose;
-            EditorUtility.SetDirty(proxy);
-
             // --- installer + animator merge ---
             root.AddComponent<ModularAvatarMenuInstaller>();
             var merge = root.AddComponent<ModularAvatarMergeAnimator>();
@@ -53,33 +47,20 @@ namespace PhotoSystemTools
             merge.pathMode = MergeAnimatorPathMode.Relative;
             merge.matchAvatarWriteDefaults = true;
 
-            // --- Setting submenu (holds Grid View + Hide Viewer) ---
-            var settingsGO = new GameObject("MI_Setting");
-            settingsGO.transform.SetParent(root.transform, false);
-            var settingsItem = settingsGO.AddComponent<ModularAvatarMenuItem>();
-            settingsItem.label = "Setting";
-            settingsItem.MenuSource = SubmenuSource.Children;
-            SetControl(settingsItem, PortableControlType.SubMenu);
-
-            // --- Grid toggle (inside Setting) ---
+            // Settings and world-fix behavior belong to the template. Only bind the
+            // generated parameters; preserve labels, icons, toggles and references.
+            RequireTemplateMenu(root, "MI_Setting");
+            BindTemplateMenuParameter(root, "MI_Setting/MI_HideViewer", pHide);
             if (addGrid)
+                BindTemplateMenuParameter(root, "MI_Setting/MI_GridView", pGrid);
+            else
             {
-                var gridMenuGO = new GameObject("MI_GridView");
-                gridMenuGO.transform.SetParent(settingsGO.transform, false);
-                var gridItem = gridMenuGO.AddComponent<ModularAvatarMenuItem>();
-                gridItem.label = "Grid View";
-                gridItem.MenuSource = SubmenuSource.Children;
-                SetControl(gridItem, PortableControlType.Toggle, pGrid, 1f);
+                foreach (string path in new[] { "MI_Setting/MI_GridView", "MI_Setting/GridViewWorldFix" })
+                {
+                    var item = root.transform.Find(path);
+                    if (item != null) UnityEngine.Object.DestroyImmediate(item.gameObject);
+                }
             }
-
-            // --- Hide Viewer toggle (inside Setting) ---
-            var hideGO = new GameObject("MI_HideViewer");
-            hideGO.transform.SetParent(settingsGO.transform, false);
-            var hideItem = hideGO.AddComponent<ModularAvatarMenuItem>();
-            hideItem.label = "Hide Viewer";
-            hideItem.MenuSource = SubmenuSource.Children;
-            SetControl(hideItem, PortableControlType.Toggle, pHide, 1f);
-
             // --- helper: full-atlas thumbnail for page icons ---
             Texture2D GetAtlasIcon(int atlasIndex)
             {

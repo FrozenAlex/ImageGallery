@@ -8,6 +8,21 @@ namespace PhotoSystemTools
         internal static readonly Dictionary<string, (string ko, string hans, string hant)> Translations =
             new Dictionary<string, (string ko, string hans, string hant)>
         {
+            { "Packs four images per atlas, preserving proportions.", ("비율을 유지하며 아틀라스마다 이미지 4개를 배치합니다.", "每张图集放置四张图片，并保留比例。", "每張圖集放置四張圖片，並保留比例。") },
+            { "Atlas size", ("아틀라스 크기", "图集尺寸", "圖集尺寸") },
+            { "Each photo fits within {0} × {0} pixels. Smaller atlases use less memory and disk space.", ("각 사진은 {0} × {0} 픽셀 안에 들어갑니다. 작은 아틀라스는 메모리와 디스크 공간을 덜 사용합니다.", "每张照片放入 {0} × {0} 像素的区域。较小的图集占用更少内存和磁盘空间。", "每張照片放入 {0} × {0} 像素的區域。較小的圖集占用較少記憶體和磁碟空間。") },
+            { "Unity texture compression", ("Unity 텍스처 압축", "Unity 纹理压缩", "Unity 紋理壓縮") },
+            { "Uncompressed", ("압축 안 함", "不压缩", "不壓縮") },
+            { "Compressed", ("압축", "压缩", "壓縮") },
+            { "Crunch (smaller download)", ("Crunch (다운로드 용량 감소)", "Crunch（减少下载大小）", "Crunch（減少下載大小）") },
+            { "Crunch quality", ("Crunch 품질", "Crunch 质量", "Crunch 品質") },
+            { "Texture compression reduces avatar texture memory. Crunch also reduces download size but takes longer to import; it does not shrink the source image file.", ("텍스처 압축은 아바타의 텍스처 메모리를 줄입니다. Crunch는 다운로드 용량도 줄이지만 임포트 시간이 늘어납니다. 원본 이미지 파일 크기는 바뀌지 않습니다.", "纹理压缩减少头像的纹理内存。Crunch 还可减少下载大小，但导入更慢；不会缩小源图片文件。", "紋理壓縮減少虛擬人偶的紋理記憶體。Crunch 還可減少下載大小，但匯入較慢；不會縮小來源圖片檔案。") },
+            { "Image file format", ("이미지 파일 형식", "图片文件格式", "圖片檔案格式") },
+            { "PNG (lossless, transparency)", ("PNG (무손실, 투명도)", "PNG（无损、透明）", "PNG（無損、透明）") },
+            { "JPEG (smaller, opaque)", ("JPEG (작은 파일, 불투명)", "JPEG（更小、不透明）", "JPEG（較小、不透明）") },
+            { "JPEG quality", ("JPEG 품질", "JPEG 质量", "JPEG 品質") },
+            { "JPEG needs a black or white background. Use PNG for transparency.", ("JPEG에는 검정 또는 흰색 배경이 필요합니다. 투명도가 필요하면 PNG를 사용하세요.", "JPEG 需要黑色或白色背景。需要透明度时请使用 PNG。", "JPEG 需要黑色或白色背景。需要透明度時請使用 PNG。") },
+            { "Saving atlas {0}...", ("아틀라스 {0} 저장 중...", "正在保存图集 {0}...", "正在儲存圖集 {0}...") },
             { "Manifest contains no atlases.", ("매니페스트에 아틀라스가 없습니다.", "清单中没有图集。", "清單中沒有圖集。") },
             { "No populated photo slots.", ("사진이 배치된 슬롯이 없습니다.", "没有已填充的照片槽位。", "沒有已填入照片的欄位。") },
             { "Prefab has no child named 'MainViewer'.", ("프리팹에 MainViewer 자식 오브젝트가 없습니다.", "预制件中没有名为 MainViewer 的子对象。", "Prefab 中沒有名為 MainViewer 的子物件。") },

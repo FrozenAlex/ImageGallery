@@ -11,6 +11,31 @@ namespace PhotoSystemTools
 {
     public static partial class PhotoSystemGenerator
     {
+        private static ModularAvatarMenuItem RequireTemplateMenu(GameObject root, string path)
+        {
+            var item = root.transform.Find(path)?.GetComponent<ModularAvatarMenuItem>();
+            if (item == null) throw new InvalidDataException("Template is missing its MA menu item: " + path);
+            return item;
+        }
+
+        private static void BindTemplateMenuParameter(GameObject root, string path, string parameter, bool radial = false)
+        {
+            var item = RequireTemplateMenu(root, path);
+            var control = item.Control;
+            if (radial)
+            {
+                if (control.subParameters == null || control.subParameters.Length == 0)
+                    throw new InvalidDataException("Template radial menu needs a sub-parameter: " + path);
+                control.subParameters[0].name = parameter;
+            }
+            else
+            {
+                if (control.parameter == null)
+                    control.parameter = new VRC.SDK3.Avatars.ScriptableObjects.VRCExpressionsMenu.Control.Parameter();
+                control.parameter.name = parameter;
+            }
+            EditorUtility.SetDirty(item);
+        }
         internal static Vector2 GetUvOffsetForSlot(int slotIndex)
         {
             switch (slotIndex)
@@ -23,12 +48,23 @@ namespace PhotoSystemTools
             }
         }
 
-        internal static void ConfigureTextureImport(string assetPath)
+        internal static void ConfigureTextureImport(string assetPath, ManifestData manifest = null)
         {
             var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
             if (importer == null) return;
             importer.textureType = TextureImporterType.Default;
-            importer.isReadable = true;
+            importer.isReadable = false; // Thumbnails sample the GPU texture, including Crunch formats.
+            if (manifest != null)
+            {
+                if (manifest.atlas_size > 0) importer.maxTextureSize = manifest.atlas_size;
+                if (!string.IsNullOrEmpty(manifest.texture_compression))
+                {
+                    importer.textureCompression = manifest.texture_compression == "uncompressed"
+                        ? TextureImporterCompression.Uncompressed : TextureImporterCompression.Compressed;
+                    importer.crunchedCompression = manifest.texture_compression == "crunch";
+                    importer.compressionQuality = Mathf.Clamp(manifest.compression_quality, 0, 100);
+                }
+            }
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = false;
             importer.wrapMode = TextureWrapMode.Clamp;
@@ -98,31 +134,28 @@ namespace PhotoSystemTools
 
         internal static Texture2D ExtractIcon(Texture2D atlas, Vector2 uvOffset, Vector2 uvScale, string assetPath)
         {
-            int x = Mathf.RoundToInt(uvOffset.x * atlas.width);
-            int y = Mathf.RoundToInt(uvOffset.y * atlas.height);
-            int w = Mathf.RoundToInt(uvScale.x * atlas.width);
-            int h = Mathf.RoundToInt(uvScale.y * atlas.height);
-
-            var raw = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            raw.SetPixels(atlas.GetPixels(x, y, w, h));
-            raw.Apply();
-
-            var rt = RenderTexture.GetTemporary(IconSize, IconSize, 0, RenderTextureFormat.ARGB32);
-            var prev = RenderTexture.active;
-            Graphics.Blit(raw, rt);
-            RenderTexture.active = rt;
+            // Sample the imported GPU texture so compressed/non-readable atlases work too.
+            var rt = RenderTexture.GetTemporary(IconSize, IconSize, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var previous = RenderTexture.active;
+            bool previousSrgb = GL.sRGBWrite;
             var icon = new Texture2D(IconSize, IconSize, TextureFormat.RGBA32, false);
-            icon.ReadPixels(new Rect(0, 0, IconSize, IconSize), 0, 0);
-            icon.Apply();
-            RenderTexture.active = prev;
-            RenderTexture.ReleaseTemporary(rt);
-            UnityEngine.Object.DestroyImmediate(raw);
-
-            string absPath = Path.Combine(
-                Path.GetFullPath(Application.dataPath + "/.."), assetPath);
-            Directory.CreateDirectory(Path.GetDirectoryName(absPath));
-            File.WriteAllBytes(absPath, icon.EncodeToPNG());
-            UnityEngine.Object.DestroyImmediate(icon);
+            try
+            {
+                GL.sRGBWrite = QualitySettings.activeColorSpace == ColorSpace.Linear;
+                Graphics.Blit(atlas, rt, uvScale, uvOffset);
+                RenderTexture.active = rt;
+                icon.ReadPixels(new Rect(0, 0, IconSize, IconSize), 0, 0, false);
+                string absPath = Path.Combine(Path.GetFullPath(Application.dataPath + "/.."), assetPath);
+                Directory.CreateDirectory(Path.GetDirectoryName(absPath));
+                File.WriteAllBytes(absPath, icon.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                GL.sRGBWrite = previousSrgb;
+                RenderTexture.ReleaseTemporary(rt);
+                UnityEngine.Object.DestroyImmediate(icon);
+            }
             AssetDatabase.ImportAsset(assetPath);
 
             var imp = AssetImporter.GetAtPath(assetPath) as TextureImporter;

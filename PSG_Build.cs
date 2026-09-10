@@ -14,7 +14,8 @@ namespace PhotoSystemTools
     {
         private const int ItemsPerPage = 7;
         private const string PrefabPath = "Assets/jwwwun/Photosystemgenerator/PhotoSystem.prefab";
-        private const float GridScale = 0.3f;
+        private const string MainViewerPath = "MainViewerRoot/MainViewer";
+        private const string GridViewPath = "GridViewRoot/GridView";
         // Prefab saved by the window must exclude nothing- keep full prefab
 
         public static GameObject BuildPhotoSystem(
@@ -39,7 +40,7 @@ namespace PhotoSystemTools
             foreach (var a in manifest.atlases)
             {
                 string p = manifestFolder.TrimEnd('/') + "/" + a.file;
-                ConfigureTextureImport(p);
+                ConfigureTextureImport(p, manifest);
                 var t = AssetDatabase.LoadAssetAtPath<Texture2D>(p);
                 if (t == null) throw new FileNotFoundException(PSGLocalization.F("Atlas not found: {0}", p).ToString());
                 atlases.Add(t);
@@ -85,7 +86,7 @@ namespace PhotoSystemTools
             }
             AssetDatabase.SaveAssets();
 
-            // --- instantiate the template and allow the drop holders to own its children ---
+            // --- use the authored template hierarchy and attachment setup ---
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab == null)
                 throw new FileNotFoundException(
@@ -93,9 +94,9 @@ namespace PhotoSystemTools
             var root = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
 
-            var viewerTf = root.transform.Find("MainViewer");
+            var viewerTf = root.transform.Find(MainViewerPath);
             if (viewerTf == null)
-                throw new InvalidDataException("Prefab has no child named 'MainViewer'.");
+                throw new InvalidDataException("Prefab has no MainViewerRoot/MainViewer.");
 
             // Works with either a MeshRenderer or a SkinnedMeshRenderer
             Renderer viewerRenderer = viewerTf.GetComponent<SkinnedMeshRenderer>()
@@ -105,19 +106,27 @@ namespace PhotoSystemTools
             Type viewerRendererType = viewerRenderer.GetType();
             viewerRenderer.sharedMaterial = viewerMats[0];
 
+            // Older template copies can still contain the superseded root-level meshes.
+            // Only the nested viewer/grid hierarchy is used in generated instances.
+            foreach (string legacyName in new[] { "MainViewer", "MainViewerArmature", "GridView" })
+            {
+                var legacy = root.transform.Find(legacyName);
+                if (legacy != null) UnityEngine.Object.DestroyImmediate(legacy.gameObject);
+            }
+
             GameObject gridGO = null;
             if (addGrid)
             {
-                var gridTf = root.transform.Find("GridView");
+                var gridTf = root.transform.Find(GridViewPath);
                 if (gridTf == null)
                     throw new InvalidDataException(
-                        "Prefab has no child named 'GridView'. (Add one, or untick Add Grid View.)");
+                        "Prefab has no GridViewRoot/GridView. (Add one, or untick Add Grid View.)");
                 gridGO = gridTf.gameObject;
 
                 for (int i = gridTf.childCount - 1; i >= 0; i--)
-                    UnityEngine.Object.DestroyImmediate(gridTf.GetChild(i).gameObject);
+                    if (gridTf.GetChild(i).name.StartsWith("AtlasCell_", StringComparison.Ordinal))
+                        UnityEngine.Object.DestroyImmediate(gridTf.GetChild(i).gameObject);
 
-                gridTf.localScale = Vector3.one * GridScale;
                 gridGO.SetActive(false); // FX layer owns m_IsActive in-game
 
                 int cols = Mathf.CeilToInt(Mathf.Sqrt(manifest.atlases.Count));
@@ -141,7 +150,11 @@ namespace PhotoSystemTools
                 }
             }
 
-            PrepareWorldDrop(root, addGrid);
+            if (!addGrid)
+            {
+                var gridRoot = root.transform.Find("GridViewRoot");
+                if (gridRoot != null) UnityEngine.Object.DestroyImmediate(gridRoot.gameObject);
+            }
 
             // --- clips (bound to whatever renderer type MainViewer actually has) ---
             string clipsFolder = generatedRoot + "/Animations";
@@ -240,7 +253,6 @@ namespace PhotoSystemTools
             BuildMAIntegration(root, ctrl, entries, generatedRoot, atlases,
                 instanceName, pIndex, pGrid, pHide, addGrid);
             BuildShrinkControl(root, ctrl, generatedRoot, instanceName);
-            BuildWorldDropControls(root, ctrl, generatedRoot, instanceName, addGrid);
             ApplyMenuIcons(root);
             AssetDatabase.SaveAssets();
 

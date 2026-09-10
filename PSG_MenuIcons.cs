@@ -18,9 +18,9 @@ namespace PhotoSystemTools
                     item.name == "MI_GridView" ? "grid" :
                     item.name == "MI_HideViewer" ? "hide" :
                     item.name == "MI_Shrink" ? "shrink" :
-                    item.name == "MI_DropMain" ? "drop-main" :
-                    item.name == "MI_DropGrid" ? "drop-grid" : null;
-                if (iconName == null) continue;
+                    item.name == "MainViewerWorldFix" ? "drop-main" :
+                    item.name == "GridViewWorldFix" ? "drop-grid" : null;
+                if (iconName == null || item.Control.icon != null) continue;
                 var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(MenuIconsFolder + "/" + iconName + ".png");
                 if (icon == null) continue;
                 item.Control.icon = icon;

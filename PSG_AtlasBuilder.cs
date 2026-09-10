@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 
 namespace PhotoSystemTools
 {
@@ -13,6 +14,8 @@ namespace PhotoSystemTools
     {
         internal enum Background { Transparent, Black, White }
         internal enum SortBy { Name, DateModified }
+        internal enum ImageFormat { PNG, JPEG }
+        internal enum Compression { Uncompressed, Compressed, Crunch }
 
         internal static string[] FindImages(string folder, SortBy sort, bool descending)
         {
@@ -26,11 +29,13 @@ namespace PhotoSystemTools
             return ordered.ThenBy(path => path, StringComparer.Ordinal).ToArray();
         }
 
-        // Unity decoding/encoding stays on the editor thread. Pixel resampling runs
-        // on a worker, allowing the window and Cancel button to remain responsive.
+        // Unity image decoding stays on the editor thread. GPU resizing is preferred;
+        // CPU fallback resampling and PNG encoding run on a worker.
         internal static async Task<ManifestData> BuildAsync(string inputFolder, string outputFolder,
             Background background, SortBy sort, bool descending, CancellationToken cancellation,
-            Action<int, int, PSGText> progress = null, int atlasSize = 4096, bool removeWhiteBorder = false)
+            Action<int, int, PSGText> progress = null, int atlasSize = 4096, bool removeWhiteBorder = false, bool useGpu = true,
+            ImageFormat imageFormat = ImageFormat.PNG, int imageQuality = 85,
+            Compression compression = Compression.Compressed, int compressionQuality = 50)
         {
             inputFolder = Path.GetFullPath(inputFolder);
             outputFolder = Path.GetFullPath(outputFolder);
@@ -38,6 +43,10 @@ namespace PhotoSystemTools
                 throw new ArgumentException("Atlas size must be a power of two of at least 4.");
             if (Directory.Exists(outputFolder) || File.Exists(outputFolder))
                 throw new IOException("Choose a new output folder so existing atlases are preserved.");
+            if (imageFormat == ImageFormat.JPEG && background == Background.Transparent)
+                throw new ArgumentException("JPEG needs a black or white background. Use PNG for transparency.");
+            imageQuality = Math.Max(1, Math.Min(100, imageQuality));
+            compressionQuality = Math.Max(0, Math.Min(100, compressionQuality));
             var sources = FindImages(inputFolder, sort, descending);
             if (sources.Length == 0) throw new InvalidDataException("No PNG or JPEG images found in the input folder.");
             int cellSize = atlasSize / 2;
@@ -46,6 +55,8 @@ namespace PhotoSystemTools
                 atlas_size = atlasSize, cell_size = cellSize, slots_per_atlas = 4,
                 background_mode = background.ToString().ToLowerInvariant(),
                 sort_by = sort == SortBy.Name ? "name" : "date", sort_order = descending ? "desc" : "asc",
+                image_format = imageFormat.ToString().ToLowerInvariant(), image_quality = imageQuality,
+                texture_compression = compression.ToString().ToLowerInvariant(), compression_quality = compressionQuality,
                 remove_white_border = removeWhiteBorder, atlases = new List<AtlasInfo>()
             };
             string stagingRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "../Temp/PSGAtlasBuild"));
@@ -58,10 +69,11 @@ namespace PhotoSystemTools
                     cancellation.ThrowIfCancellationRequested();
                     Color32 fill = background == Background.White ? new Color32(255,255,255,255) :
                         background == Background.Black ? new Color32(0,0,0,255) : new Color32(0,0,0,0);
-                    var atlas = new Color32[atlasSize * atlasSize];
-                    if (background != Background.Transparent)
+                    using var gpu = useGpu ? PSGAtlasGpu.TryCreate(atlasSize, fill) : null;
+                    var atlas = gpu == null ? new Color32[atlasSize * atlasSize] : null;
+                    if (atlas != null && background != Background.Transparent)
                         for (int i = 0; i < atlas.Length; i++) atlas[i] = fill;
-                    var info = new AtlasInfo { file = $"atlases/atlas_{group:000}.png", slots = new List<SlotInfo>() };
+                    var info = new AtlasInfo { file = $"atlases/atlas_{group:000}." + (imageFormat == ImageFormat.JPEG ? "jpg" : "png"), slots = new List<SlotInfo>() };
                     for (int slot = 0; slot < 4; slot++)
                     {
                         int index = group * 4 + slot;
@@ -69,47 +81,68 @@ namespace PhotoSystemTools
                         if (index >= sources.Length) continue;
                         cancellation.ThrowIfCancellationRequested();
                         progress?.Invoke(index, sources.Length, PSGLocalization.F("Packing {0}", Path.GetFileName(sources[index])));
-                        Color32[] pixels;
-                        int width, height;
-                        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                        var bytes = await Task.Run(() => File.ReadAllBytes(sources[index]), cancellation);
+                        cancellation.ThrowIfCancellationRequested();
+                        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false, true);
                         try
                         {
-                            if (!ImageConversion.LoadImage(texture, File.ReadAllBytes(sources[index])))
+                            if (!ImageConversion.LoadImage(texture, bytes))
                                 throw new InvalidDataException(PSGLocalization.F("Could not decode image: {0}", Path.GetFileName(sources[index])).ToString());
-                            width = texture.width; height = texture.height;
-                            pixels = texture.GetPixels32();
+                            int width = texture.width, height = texture.height;
+                            // Only border detection and the CPU fallback need a CPU pixel copy.
+                            var pixels = removeWhiteBorder || gpu == null ? texture.GetPixels32() : null;
+                            RectInt? crop = null;
+                            if (removeWhiteBorder)
+                            {
+                                crop = await Task.Run(() => PSGWhiteBorder.TryFindWhiteBorder(pixels, width, height, out var bounds)
+                                    ? (RectInt?)bounds : null, cancellation);
+                                if (crop.HasValue) manifest.cropped_images++;
+                            }
+                            cancellation.ThrowIfCancellationRequested();
+                            if (gpu != null) gpu.Pack(texture, slot, crop);
+                            else
+                            {
+                                int currentSlot = slot;
+                                await Task.Run(() => FitIntoCell(pixels, width, height, atlas, atlasSize,
+                                    currentSlot, fill, cancellation, crop), cancellation);
+                            }
                         }
                         finally { UnityEngine.Object.DestroyImmediate(texture); }
-                        int currentSlot = slot;
-                        await Task.Run(() =>
-                        {
-                            cancellation.ThrowIfCancellationRequested();
-                            RectInt? crop = null;
-                            if (removeWhiteBorder && PSGWhiteBorder.TryFindWhiteBorder(pixels, width, height, out var bounds))
-                            {
-                                crop = bounds;
-                                manifest.cropped_images++;
-                            }
-                            FitIntoCell(pixels, width, height, atlas, atlasSize, currentSlot, fill, cancellation, crop);
-                        }, cancellation);
                         progress?.Invoke(index + 1, sources.Length, PSGLocalization.F("Packed {0} / {1}", index + 1, sources.Length));
                     }
                     cancellation.ThrowIfCancellationRequested();
-                    var packed = new Texture2D(atlasSize, atlasSize, TextureFormat.RGBA32, false);
-                    try
+                    if (gpu != null) atlas = await gpu.ReadPixelsAsync(cancellation);
+                    progress?.Invoke(Math.Min((group + 1) * 4, sources.Length), sources.Length,
+                        PSGLocalization.F("Saving atlas {0}...", group + 1));
+                    await Task.Run(() =>
                     {
-                        packed.SetPixels32(atlas);
-                        packed.Apply();
-                        File.WriteAllBytes(Path.Combine(staging, info.file), packed.EncodeToPNG());
-                    }
-                    finally { UnityEngine.Object.DestroyImmediate(packed); }
+                        cancellation.ThrowIfCancellationRequested();
+                        var encoded = imageFormat == ImageFormat.JPEG
+                            ? ImageConversion.EncodeArrayToJPG(atlas, GraphicsFormat.R8G8B8A8_UNorm,
+                                (uint)atlasSize, (uint)atlasSize, 0, imageQuality)
+                            : ImageConversion.EncodeArrayToPNG(atlas, GraphicsFormat.R8G8B8A8_UNorm,
+                                (uint)atlasSize, (uint)atlasSize);
+                        cancellation.ThrowIfCancellationRequested();
+                        File.WriteAllBytes(Path.Combine(staging, info.file), encoded);
+                    }, cancellation);
                     manifest.atlases.Add(info);
                     await Task.Yield();
                 }
                 File.WriteAllText(Path.Combine(staging, "manifest.json"), JsonUtility.ToJson(manifest, true));
                 cancellation.ThrowIfCancellationRequested();
                 Directory.CreateDirectory(Path.GetDirectoryName(outputFolder));
-                Directory.Move(staging, outputFolder);
+                // Windows file scanners can briefly hold a just-written PNG open.
+                // Retry the atomic publish only while the destination is still absent.
+                for (int attempt = 0; ; attempt++)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    try { Directory.Move(staging, outputFolder); break; }
+                    catch (IOException) when (attempt < 3 && Directory.Exists(staging) &&
+                        !Directory.Exists(outputFolder) && !File.Exists(outputFolder))
+                    {
+                        await Task.Delay(100 * (attempt + 1), cancellation);
+                    }
+                }
                 return manifest;
             }
             finally
