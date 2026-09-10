@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace PhotoSystemTools
 {
-    public sealed class PSGDownloadWindow : EditorWindow
+    public sealed partial class PSGDownloadWindow : EditorWindow
     {
         // Account and authentication are owned by the VRChat SDK. Image URLs stay in memory.
         [NonSerialized] private string observedUserId;
@@ -24,6 +24,7 @@ namespace PhotoSystemTools
         [SerializeField] private string outputFolder = "";
         [SerializeField] private bool prints = true, gallery;
         private Vector2 scroll;
+        private float headerHeight = 200f, footerHeight = 150f;
         private string status = "Sign in to load your VRChat images.";
         private MessageType statusType = MessageType.Info;
         private float progress;
@@ -47,16 +48,54 @@ namespace PhotoSystemTools
         {
             closed = true;
             operation?.Cancel();
+            ClearPreviews();
             client = null;
             images.Clear();
         }
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(10);
+            const float padding = 6f;
+            int selected = images.Count(i => i.Selected);
+            float width = Mathf.Max(1f, position.width - padding * 2f);
+            // Measure the natural heights of the controls, including wrapped text.
+            // Reserve those regions and give the list every remaining pixel.
+            var headerRect = new Rect(padding, padding, width, headerHeight);
+            var footerRect = new Rect(padding, position.height - padding - footerHeight, width, footerHeight);
+            var listRect = new Rect(padding, headerRect.yMax + padding, width,
+                Mathf.Max(1f, footerRect.y - headerRect.yMax - padding * 2f));
+
+            using (new GUILayout.AreaScope(headerRect))
+            using (var header = new EditorGUILayout.VerticalScope(GUILayout.ExpandHeight(false)))
+            {
+                DrawHeader(selected);
+                MeasureHeight(header.rect, ref headerHeight);
+            }
+            using (new GUILayout.AreaScope(listRect))
+                DrawImageList(listRect.height);
+            using (new GUILayout.AreaScope(footerRect))
+            using (var footer = new EditorGUILayout.VerticalScope(GUILayout.ExpandHeight(false)))
+            {
+                DrawFooter(selected);
+                MeasureHeight(footer.rect, ref footerHeight);
+            }
+        }
+
+        private void MeasureHeight(Rect rect, ref float height)
+        {
+            if (Event.current.type != EventType.Repaint || rect.height <= 0f) return;
+            float measured = Mathf.Ceil(rect.height);
+            if (Mathf.Approximately(height, measured)) return;
+            height = measured;
+            Repaint();
+        }
+
+        private void DrawHeader(int selected)
+        {
+            EditorGUILayout.Space(4, false);
             EditorGUILayout.LabelField("VRChat Image Downloader", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Download your prints and uploaded gallery photos for the atlas builder.", EditorStyles.wordWrappedLabel);
-            EditorGUILayout.Space(8);
+            EditorGUILayout.Space(8, false);
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             using (new EditorGUI.DisabledScope(Busy))
@@ -79,7 +118,6 @@ namespace PhotoSystemTools
                 EditorGUILayout.LabelField("Gallery includes uploaded images; local camera screenshots are not available through the API.", EditorStyles.wordWrappedMiniLabel);
             }
 
-            int selected = images.Count(i => i.Selected);
             using (new EditorGUILayout.HorizontalScope())
             using (new EditorGUI.DisabledScope(Busy))
             {
@@ -87,7 +125,11 @@ namespace PhotoSystemTools
                 if (GUILayout.Button("All", GUILayout.Width(45))) images.ForEach(i => i.Selected = true);
                 if (GUILayout.Button("None", GUILayout.Width(50))) images.ForEach(i => i.Selected = false);
             }
-            scroll = EditorGUILayout.BeginScrollView(scroll, GUI.skin.box, GUILayout.MinHeight(110), GUILayout.ExpandHeight(true));
+        }
+
+        private void DrawImageList(float height)
+        {
+            scroll = EditorGUILayout.BeginScrollView(scroll, GUI.skin.box, GUILayout.Height(height), GUILayout.ExpandWidth(true));
             using (new EditorGUI.DisabledScope(Busy))
             {
                 if (images.Count == 0) EditorGUILayout.LabelField("Load images to choose what to download.", EditorStyles.centeredGreyMiniLabel);
@@ -95,15 +137,20 @@ namespace PhotoSystemTools
                 {
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        image.Selected = EditorGUILayout.Toggle(image.Selected, GUILayout.Width(20));
-                        EditorGUILayout.LabelField(new GUIContent(string.IsNullOrWhiteSpace(image.Title) ? image.Id : image.Title, image.Id));
-                        EditorGUILayout.LabelField(image.Kind == "prints" ? "Print" : "Gallery", GUILayout.Width(50));
-                        EditorGUILayout.LabelField(image.Date.Length >= 10 ? image.Date.Substring(0, 10) : image.Date, GUILayout.Width(82));
+                        image.Selected = EditorGUILayout.Toggle(image.Selected, GUILayout.Width(20), GUILayout.Height(PreviewSize));
+                        DrawPreview(image);
+                        EditorGUILayout.LabelField(new GUIContent(string.IsNullOrWhiteSpace(image.Title) ? image.Id : image.Title, image.Id), GUILayout.Height(PreviewSize));
+                        EditorGUILayout.LabelField(image.Kind == "prints" ? "Print" : "Gallery", GUILayout.Width(50), GUILayout.Height(PreviewSize));
+                        EditorGUILayout.LabelField(image.Date.Length >= 10 ? image.Date.Substring(0, 10) : image.Date, GUILayout.Width(82), GUILayout.Height(PreviewSize));
                     }
                 }
             }
             EditorGUILayout.EndScrollView();
 
+        }
+
+        private void DrawFooter(int selected)
+        {
             using (new EditorGUI.DisabledScope(Busy))
             {
                 using (new EditorGUILayout.HorizontalScope())
@@ -140,6 +187,7 @@ namespace PhotoSystemTools
             if (userId != observedUserId)
             {
                 operation?.Cancel();
+                ClearPreviews();
                 images.Clear();
                 client = null;
                 observedUserId = userId;
@@ -184,10 +232,14 @@ namespace PhotoSystemTools
 
         private async Task LoadImages(CancellationToken token)
         {
+            ClearPreviews();
             images.Clear();
             var activeClient = new PSGVRChatClient();
             client = activeClient;
             images = await activeClient.ListImages(prints, gallery, s => { status = s; if (!closed) Repaint(); }, token);
+            token.ThrowIfCancellationRequested();
+            _ = LoadPreviews(activeClient, images.ToArray(), string.IsNullOrWhiteSpace(outputFolder)
+                ? Path.GetFullPath(Path.Combine(Application.dataPath, "../PhotoDownloads")) : outputFolder);
             status = images.Count == 0 ? "No downloadable images found for the selected sources." : $"Loaded {images.Count} images. Select images to download.";
         }
 
