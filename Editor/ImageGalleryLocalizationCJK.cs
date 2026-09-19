@@ -16,6 +16,9 @@ namespace ImageGalleryTools
         internal static readonly Dictionary<string, (string ko, string hans, string hant)> Translations =
             new Dictionary<string, (string ko, string hans, string hant)>
         {
+            { "ImageGallery created", ("ImageGallery 생성 완료", "ImageGallery 已创建", "ImageGallery 已建立") },
+            { "In the Hierarchy, drag and drop \"{0}\" onto your avatar's root GameObject.\n\nPosition the gallery if it is out of view.", ("Hierarchy에서 \"{0}\"을 아바타의 루트 GameObject로 드래그 앤 드롭하세요.\n\n갤러리가 보이지 않으면 위치를 조정하세요.", "在 Hierarchy 窗口中，将“{0}”拖放到头像的根 GameObject 上。\n\n如果看不到图库，请调整其位置。", "在 Hierarchy 視窗中，將「{0}」拖放到虛擬人偶的根 GameObject 上。\n\n如果看不到圖庫，請調整其位置。") },
+            { "OK", ("확인", "确定", "確定") },
             { "Images per atlas", ("아틀라스당 이미지 수", "每张图集的图片数量", "每張圖集的圖片數量") },
             { "Counting images...", ("이미지 수를 세는 중...", "正在统计图片...", "正在統計圖片...") },
             { "Choose an existing image folder to see estimates.", ("예상 크기를 보려면 기존 이미지 폴더를 선택하세요.", "请选择现有图片文件夹以查看估算。", "請選擇現有圖片資料夾以查看估算。") },

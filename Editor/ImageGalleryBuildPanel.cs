@@ -144,6 +144,13 @@ namespace ImageGalleryTools
                 error = e.Message;
                 Debug.LogException(e);
             }
+            if (Completed && avatar == null && root != null && !Application.isBatchMode)
+            {
+                EditorGUIUtility.PingObject(root);
+                EditorUtility.DisplayDialog(ImageGalleryLocalization.T("ImageGallery created"),
+                    ImageGalleryLocalization.F("In the Hierarchy, drag and drop \"{0}\" onto your avatar's root GameObject.\n\nPosition the gallery if it is out of view.", root.name).ToString(),
+                    ImageGalleryLocalization.T("OK"));
+            }
         }
     }
 }
