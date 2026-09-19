@@ -1,6 +1,6 @@
 VRCX print cropping
 
-The standard print crop in PSG_WhiteBorder.cs is adapted from CropPrint in:
+The standard print crop in Editor/ImageGalleryWhiteBorder.cs is adapted from CropPrint in:
 https://github.com/vrcx-team/VRCX/blob/master/Dotnet/AppApi/Common/ImageSaving.cs
 Retrieved 2026-09-10. Copyright (c) 2019-2026 pypy and individual contributors.
 Licensed under MIT; see VRCX-LICENSE.txt.

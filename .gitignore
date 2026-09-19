@@ -1,3 +1,11 @@
 # Ignore build results
 \#BuildResult
 \#BuildResult.meta
+# Account downloads are local, not distributable tool assets.
+/Step 0. VRCImageDownloads/
+/Step 0. VRCImageDownloads.meta
+# Generated galleries stay local alongside downloaded source images.
+/Step 1. Generated Atlas/
+/Step 1. Generated Atlas.meta
+/Step 2. Generated Prefabs/
+/Step 2. Generated Prefabs.meta
