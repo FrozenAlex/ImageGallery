@@ -48,7 +48,8 @@ namespace ImageGalleryTools
                 string[] titles = { "Step 0. Import images from VRC", "Step 1. Pack images on atlas", "Step 2. Pack atlas on your avatar" };
                 var labels = new GUIContent[3];
                 for (int i = 0; i < 3; i++)
-                    labels[i] = new GUIContent(ImageGalleryLocalization.T(titles[i]),
+                    labels[i] = new GUIContent(ImageGalleryLocalization.T(titles[i]) +
+                        (i == 0 ? "\n<b>(" + ImageGalleryLocalization.T("Optional") + ")</b>" : ""),
                         Panels[i].Completed ? ImageGalleryUI.Icon(true) : null,
                         ImageGalleryLocalization.T(i == 0 ? "Optional" : titles[i]));
                 // Toolbar substitutes different first/middle/last styles. Draw each
@@ -56,6 +57,7 @@ namespace ImageGalleryTools
                 var tabStyle = new GUIStyle(EditorStyles.miniButton)
                 {
                     wordWrap = true,
+                    richText = true,
                     alignment = TextAnchor.MiddleCenter,
                     fixedWidth = 0,
                     fixedHeight = 0,
