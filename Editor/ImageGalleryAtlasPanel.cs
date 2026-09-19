@@ -124,7 +124,8 @@ namespace ImageGalleryTools
             if (!hasImageCount) { EditorGUILayout.LabelField(ImageGalleryLocalization.T("Counting images...")); return; }
             if (countError != null) { EditorGUILayout.LabelField(ImageGalleryLocalization.T(countError), EditorStyles.wordWrappedLabel); return; }
             var estimate = new ImageGalleryAtlasEstimate(imageCount, atlasSize, imagesPerAtlas, compression, background);
-            EditorGUILayout.LabelField(ImageGalleryLocalization.F("{0} images · {1} atlases ({2}/{3} atlas unused)",
+            EditorGUILayout.LabelField(ImageGalleryLocalization.F(estimate.UnusedSlots > 0
+                ? "{0} images · {1} atlases ({2}/{3} atlas unused)" : "{0} images · {1} atlases",
                 imageCount, estimate.AtlasCount, estimate.UnusedSlots, imagesPerAtlas).ToString());
             var rating = estimate.Rating();
             using (new EditorGUILayout.HorizontalScope())
