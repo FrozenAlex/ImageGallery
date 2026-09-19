@@ -52,6 +52,4 @@ English, Japanese, Russian, Korean, Simplified Chinese, and Traditional Chinese 
 
 ## Development validation
 
-ImageGalleryValidation.Run is an explicit Unity batch entry point for an isolated test project. It requires an ImageGalleryValidationProject.marker file at that project's root and refuses to run in the interactive editor. It creates fixtures under Assets/ImageGalleryValidation and writes ImageGallery-validation-results.txt. Checks cover packing, layout, manifests, SDK thresholds, generated prefabs, resize/visibility clips, menu ranges, limits, placement, Undo, and Modular Avatar parameter isolation. Never run it against a production project.
-
-ImageGalleryUiValidation.Run uses the same isolated-project guard to exercise all three tabs in all six languages at minimum and larger window sizes. It inspects Unity's actual IMGUI layout caches for visible panel areas and controls and reports GUI errors in ImageGallery-ui-results.txt.
+Validation scripts live in `Tests/Editor`; see [Tests/README.md](Tests/README.md) for instructions. Exclude `Tests` and its adjacent `Tests.meta` from release packages. The tool does not depend on the validation scripts.
