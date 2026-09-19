@@ -87,7 +87,6 @@ namespace ImageGalleryTools
             { "Date modified", ("更新日時", "Дате изменения") },
             { "Descending order", ("降順", "По убыванию") },
             { "Build Atlases", ("アトラスを作成", "Создать атласы") },
-            { "Choose a new output folder inside Assets/jwwwun.", ("Assets/jwwwun内に新しい出力フォルダーを指定してください。", "Выберите новую папку вывода внутри Assets/jwwwun.") },
             { "Cancelled. No incomplete atlas set was published.", ("キャンセルしました。未完成のアトラスは出力されていません。", "Отменено. Незавершённые атласы не сохранены в папку вывода.") },
             { "Rescan", ("再検索", "Обновить") },
             { "Remove white print border", ("プリントの白枠を削除", "Убрать белую рамку принта") },

@@ -80,7 +80,6 @@ namespace ImageGalleryTools
             { "Date modified", ("수정 날짜", "修改日期", "修改日期") },
             { "Descending order", ("내림차순", "降序", "遞減排序") },
             { "Build Atlases", ("아틀라스 생성", "生成图集", "產生圖集") },
-            { "Choose a new output folder inside Assets/jwwwun.", ("Assets/jwwwun 안에 새 출력 폴더를 지정하세요.", "请在 Assets/jwwwun 中选择一个新的输出文件夹。", "請在 Assets/jwwwun 中選擇一個新的輸出資料夾。") },
             { "Cancelled. No incomplete atlas set was published.", ("취소되었습니다. 미완성 아틀라스는 출력 폴더에 저장되지 않았습니다.", "已取消。未将不完整的图集写入输出文件夹。", "已取消。未將不完整的圖集寫入輸出資料夾。") },
             { "Rescan", ("다시 검색", "重新扫描", "重新掃描") },
             { "Remove white print border", ("프린트의 흰 테두리 제거", "移除照片卡白边", "移除照片卡白邊") },

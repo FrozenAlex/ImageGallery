@@ -4,7 +4,7 @@ Build an avatar image gallery in **Tools > ImageGallery**. The three tabs keep t
 
 ## Install
 
-Keep the complete ImageGallery folder under Assets, including its .meta files. Requires Unity 2022.3, the VRChat Avatars SDK (validated with 3.10.5), and Modular Avatar (1.18.7 with NDMF 1.14.8). No Python installation or VRCFury is required.
+Keep the complete ImageGallery folder anywhere under Assets, including its .meta files. You can rename or move the folder; defaults, resource lookup, and atlas discovery follow its location. Requires Unity 2022.3, the VRChat Avatars SDK (validated with 3.10.5), and Modular Avatar (1.18.7 with NDMF 1.14.8). No Python installation or VRCFury is required.
 
 The repository lives in this folder. Keep its hidden .git directory when moving it if you want to retain version history. Editor scripts are in Editor; the mesh, template, compute shader, and icons are in Resources. The template is an input to the tool: use Step 2 to create your gallery.
 
@@ -22,7 +22,7 @@ Defaults are 2048 pixels, four images per atlas, transparent padding, standard t
 
 The texture-memory estimate uses desktop import formats and the installed VRChat SDK rating thresholds. It describes the generated atlas textures, not your whole avatar. Lowering resolution or using standard compression reduces memory.
 
-Exports default to Assets/jwwwun/ImageGallery/Step 1. Generated Atlas/Image Atlases. When signed in, your display name is included in the suggested name. You can edit it; repeated builds use new folders. Each export contains PNG atlases and a versioned manifest with layout, import settings, owner, and creation time. Old development exports must be rebuilt.
+Exports default to `Step 1. Generated Atlas/Image Atlases` inside the tool folder. When signed in, your display name is included in the suggested name. You can edit it; repeated builds use new folders. Custom exports can go anywhere under Assets. Each export contains PNG atlases and a versioned manifest with layout, import settings, owner, and creation time. Old development exports must be rebuilt.
 
 Packing uses a compute shader when available and a CPU fallback otherwise. Cancelling does not publish an incomplete atlas set. Original images are unchanged. Remove white print border uses the standard VRCX print crop for 2048 × 1440 prints and conservative border detection for other sizes; attribution is in ThirdPartyNotices.
 
@@ -36,7 +36,7 @@ Optional Settings contains:
 - **Menu owner:** defaults to the owner saved with the export. The menu reads Bob's Images, or My Images when empty.
 - **Do not armature link/bone proxy to chest:** off by default. Enabling it removes the chest proxy on MainViewerRoot/DefaultPosition. Existing constraints remain; arrange the anchor's attachment and position yourself.
 
-Builds are saved under Assets/jwwwun/ImageGallery/Step 2. Generated Prefabs. All three default step folders follow the ImageGallery tool folder if it is relocated. Downloads and generated outputs, including their folder metadata, are ignored by Git. The generated root uses the atlas folder's name. Position that object if the gallery is out of view.
+Builds are saved under `Step 2. Generated Prefabs` inside the tool folder. All three default step folders follow the ImageGallery tool folder if it is relocated. Atlas discovery searches the tool folder and includes explicitly selected custom exports. Downloads and generated outputs, including their folder metadata, are ignored by Git. The generated root uses the atlas folder's name. Position that object if the gallery is out of view.
 
 ## In VRChat
 

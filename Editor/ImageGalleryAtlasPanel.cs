@@ -231,15 +231,12 @@ namespace ImageGalleryTools
                 string requested = Path.GetFullPath(outputFolder);
                 string parent = Path.GetDirectoryName(requested);
                 string output = Path.GetFullPath(ImageGalleryAssets.UniqueFolder(Path.Combine(parent, ImageGalleryAssets.SafeName(Path.GetFileName(requested)))));
-                string allowed = Path.GetFullPath("Assets/jwwwun") + Path.DirectorySeparatorChar;
-                if (!output.StartsWith(allowed, StringComparison.OrdinalIgnoreCase))
-                    throw new ArgumentException("Choose a new output folder inside Assets/jwwwun.");
+                string assetFolder = ImageGalleryAssets.AssetPath(output);
                 var manifest = await ImageGalleryAtlasBuilder.BuildAsync(inputFolder, output, background, sort, descending,
                     source.Token, (done, total, message) => { progress = done / (float)total; status = message; if (!closed) Repaint(); }, atlasSize: atlasSize, removeWhiteBorder: removeWhiteBorder,
                     imageFormat: ImageGalleryAtlasBuilder.ImageFormat.PNG, compression: compression, compressionQuality: compressionQuality, imagesPerAtlas: imagesPerAtlas, includeSubfolders: includeSubfolders,
                     ownerDisplayName: ImageGallerySDKSession.SignedIn ? VRC.Core.APIUser.CurrentUser.displayName : "");
                 AssetDatabase.Refresh();
-                string assetFolder = "Assets" + output.Substring(Path.GetFullPath(Application.dataPath).Length).Replace('\\', '/');
                 foreach (var atlas in manifest.atlases)
                 {
                     string path = assetFolder + "/" + atlas.file;

@@ -34,12 +34,17 @@ namespace ImageGalleryTools
         private void Rescan()
         {
             candidates.Clear();
-            string root = Directory.Exists("Assets/jwwwun") ? "Assets/jwwwun" : "Assets";
-            foreach (var file in Directory.GetFiles(root, "manifest.json", SearchOption.AllDirectories))
+            var files = new HashSet<string>(Directory.GetFiles(ImageGalleryAssets.ToolFolder,
+                "manifest.json", SearchOption.AllDirectories), StringComparer.OrdinalIgnoreCase);
+            // Explicit selections and step handoffs may point at a custom export folder.
+            if (!string.IsNullOrEmpty(selectedFolder)) files.Add(selectedFolder + "/manifest.json");
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in files)
             {
                 try
                 {
-                    string folder = Path.GetDirectoryName(file).Replace('\\', '/');
+                    string folder = ImageGalleryAssets.AssetPath(Path.GetDirectoryName(file));
+                    if (!seen.Add(folder)) continue;
                     var manifest = ManifestData.Read(folder);
                     candidates.Add(new Candidate
                     {
@@ -55,8 +60,8 @@ namespace ImageGalleryTools
         }
         internal void SelectFolder(string folder)
         {
+            selectedFolder = ImageGalleryAssets.AssetPath(folder);
             Rescan();
-            selectedFolder = folder.Replace('\\', '/');
             var item = candidates.Find(c => c.Folder == selectedFolder);
             ownerName = item?.Manifest.owner_display_name ?? "";
             Completed = false;

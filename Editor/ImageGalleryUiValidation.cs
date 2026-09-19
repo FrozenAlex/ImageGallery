@@ -47,7 +47,7 @@ namespace ImageGalleryTools
                 typeof(ImageGalleryBuildPanel).GetField("optional", flags).SetValue(buildPanel, true);
                 var completion = ImageGalleryLocalization.F(
                     "Step 2 done. Added to {0}. Prefab: {1}. Position the gallery object if it is out of view.",
-                    "Chocolat", "Assets/jwwwun/ImageGallery/Step 2. Generated Prefabs/FroozenAlex's Image Atlases 2 2/FroozenAlex's Image Atlases 2.prefab");
+                    "Chocolat", ImageGalleryAssets.BuildFolder + "/FroozenAlex's Image Atlases 2 2/FroozenAlex's Image Atlases 2.prefab");
                 typeof(ImageGalleryBuildPanel).GetField("completion", flags).SetValue(buildPanel, completion);
                 foreach (string locale in new[] { "en-US", "ja-JP", "ru-RU", "ko-KR", "zh-Hans", "zh-Hant" })
                 foreach (Vector2 size in new[] { new Vector2(700,620), new Vector2(876,804) })
