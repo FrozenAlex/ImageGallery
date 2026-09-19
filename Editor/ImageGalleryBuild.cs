@@ -96,7 +96,7 @@ namespace ImageGalleryTools
                 PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
                 root.name = instanceName;
                 var rootMenu = root.GetComponent<nadena.dev.modular_avatar.core.ModularAvatarMenuItem>();
-                rootMenu.label = string.IsNullOrWhiteSpace(options.OwnerDisplayName) ? "My Images" : options.OwnerDisplayName.Trim() + "'s Images";
+                rootMenu.label = string.IsNullOrWhiteSpace(options.MenuName) ? "Gallery" : options.MenuName.Trim();
                 if (options.DetachFromChest)
                     UnityEngine.Object.DestroyImmediate(root.transform.Find("MainViewerRoot/DefaultPosition")
                         .GetComponent<nadena.dev.modular_avatar.core.ModularAvatarBoneProxy>());

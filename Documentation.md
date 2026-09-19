@@ -32,6 +32,8 @@ Exports go into `Step 1. Generated Atlas`. You can edit the suggested folder nam
 
 Select your atlas export and click **Build ImageGallery**. Each gallery supports up to **255 images**.
 
+**Menu name (optional)** lets you choose the menu's full name. It defaults to your SDK display name, or the name saved with the atlas export. When empty, the field shows **Gallery** as a placeholder and the avatar menu uses **Gallery**.
+
 - **Avatar selected:** the gallery is attached to it. Selecting a prefab asset creates an avatar instance in the scene.
 - **Avatar left empty:** a dialog names the new gallery. Drag it from the Hierarchy onto your avatar's root GameObject.
 
@@ -40,7 +42,6 @@ Use the visible first-image preview to position the gallery. This preview is rem
 **Optional Settings:**
 
 - **Grid view:** off by default. Adds one mesh and one active material slot per atlas when shown.
-- **Menu owner:** sets the menu name, such as **Bob's Images**. Leave it empty for **My Images**.
 - **Chest attachment opt-out:** disables the automatic chest attachment. You'll need to arrange the gallery's attachment and position yourself.
 
 Generated prefabs are saved in `Step 2. Generated Prefabs`.

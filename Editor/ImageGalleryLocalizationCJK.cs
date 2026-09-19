@@ -125,7 +125,7 @@ namespace ImageGalleryTools
             { "Drag your avatar GameObject or prefab here.", ("아바타 GameObject 또는 프리팹을 여기에 놓으세요.", "将头像 GameObject 或预制件拖到此处。", "將虛擬人偶 GameObject 或 Prefab 拖曳至此處。") },
             { "Add grid view (for fun; not recommended for performance)", ("격자 보기 추가 (재미용; 성능상 권장하지 않음)", "添加网格视图（趣味功能；不利于性能）", "新增網格檢視（趣味功能；不利於效能）") },
             { "Adds 1 mesh and 1 active material slot per atlas.", ("아틀라스마다 메시 1개와 활성 머티리얼 슬롯 1개를 추가합니다.", "每张图集增加 1 个网格和 1 个活动材质槽。", "每張圖集增加 1 個網格和 1 個作用中材質欄位。") },
-            { "Menu owner", ("메뉴 소유자", "菜单所有者", "選單擁有者") },
+            { "Menu name (optional)", ("메뉴 이름 (선택 사항)", "菜单名称（可选）", "選單名稱（選填）") },
             { "Do not armature link/bone proxy to chest", ("가슴에 본 프록시로 연결하지 않기", "不通过骨骼代理连接胸部", "不透過骨骼代理連接胸部") },
             { "Removes the chest bone proxy from MainViewerRoot/DefaultPosition. The viewer keeps its authored constraints, but you must position and attach its anchor yourself.", ("MainViewerRoot/DefaultPosition의 가슴 본 프록시를 제거합니다. 기존 제약은 유지되지만 앵커의 위치와 연결은 직접 설정해야 합니다.", "移除 MainViewerRoot/DefaultPosition 的胸部骨骼代理。保留原有约束，但需自行定位和连接锚点。", "移除 MainViewerRoot/DefaultPosition 的胸部骨骼代理。保留原有約束，但需自行定位並連接錨點。") },
             { "Build ImageGallery", ("ImageGallery 만들기", "生成 ImageGallery", "建立 ImageGallery") },

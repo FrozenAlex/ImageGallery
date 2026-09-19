@@ -132,7 +132,7 @@ namespace ImageGalleryTools
             { "Drag your avatar GameObject or prefab here.", ("アバターのGameObjectかプレハブをここにドラッグしてください。", "Перетащите сюда GameObject или префаб аватара.") },
             { "Add grid view (for fun; not recommended for performance)", ("グリッド表示を追加（お楽しみ用・負荷が増えます）", "Добавить сетку (для развлечения; увеличивает нагрузку)") },
             { "Adds 1 mesh and 1 active material slot per atlas.", ("アトラスごとにメッシュ1個と有効なマテリアルスロット1個を追加します。", "Добавляет 1 меш и 1 активный слот материала на каждый атлас.") },
-            { "Menu owner", ("メニューの所有者名", "Имя владельца меню") },
+            { "Menu name (optional)", ("メニュー名（任意）", "Название меню (необязательно)") },
             { "Do not armature link/bone proxy to chest", ("胸へのボーン接続を行わない", "Не привязывать к кости груди") },
             { "Removes the chest bone proxy from MainViewerRoot/DefaultPosition. The viewer keeps its authored constraints, but you must position and attach its anchor yourself.", ("MainViewerRoot/DefaultPositionの胸ボーンプロキシを削除します。既存の制約は維持されますが、アンカーの配置と接続は手動で行ってください。", "Удаляет прокси кости груди из MainViewerRoot/DefaultPosition. Ограничения сохраняются, но размещение и привязку опоры нужно настроить самостоятельно.") },
             { "Build ImageGallery", ("ImageGalleryを作成", "Создать ImageGallery") },

@@ -24,13 +24,23 @@ namespace ImageGalleryTools
             internal Texture2D Preview;
         }
         [NonSerialized] private List<Candidate> candidates = new List<Candidate>();
-        [SerializeField] private string selectedFolder, ownerName = "";
+        [SerializeField] private string selectedFolder, menuName = "";
+        [SerializeField] private bool menuNameEdited;
         [SerializeField] private GameObject avatar;
         [SerializeField] private bool optional, addGrid, detach;
         private Vector2 scroll;
         private string error;
         private ImageGalleryText completion;
-        private void OnEnable() => Rescan();
+        private void OnEnable() { Rescan(); UpdateDefaultMenuName(); }
+        internal override void Tick() => UpdateDefaultMenuName();
+        private void UpdateDefaultMenuName()
+        {
+            if (menuNameEdited) return;
+            var owner = ImageGallerySDKSession.SignedIn ? VRC.Core.APIUser.CurrentUser.displayName : null;
+            if (string.IsNullOrWhiteSpace(owner))
+                owner = candidates.Find(c => c.Folder == selectedFolder)?.Manifest.owner_display_name;
+            menuName = owner?.Trim() ?? "";
+        }
         private void Rescan()
         {
             candidates.Clear();
@@ -62,8 +72,7 @@ namespace ImageGalleryTools
         {
             selectedFolder = ImageGalleryAssets.AssetPath(folder);
             Rescan();
-            var item = candidates.Find(c => c.Folder == selectedFolder);
-            ownerName = item?.Manifest.owner_display_name ?? "";
+            UpdateDefaultMenuName();
             Completed = false;
         }
         internal override void Draw()
@@ -85,7 +94,7 @@ namespace ImageGalleryTools
             {
                 var row = EditorGUILayout.GetControlRect(false, 96);
                 if (GUI.Toggle(row, item.Folder == selectedFolder, GUIContent.none, GUI.skin.button) && item.Folder != selectedFolder)
-                { selectedFolder = item.Folder; ownerName = item.Manifest.owner_display_name ?? ""; Completed = false; error = null; }
+                { selectedFolder = item.Folder; UpdateDefaultMenuName(); Completed = false; error = null; }
                 var thumbnail = new Rect(row.x + 8, row.y + 8, 80, 80);
                 EditorGUI.DrawRect(thumbnail, new Color(.12f, .12f, .12f));
                 if (item.Preview != null) GUI.DrawTexture(thumbnail, item.Preview, ScaleMode.ScaleToFit, true);
@@ -98,6 +107,20 @@ namespace ImageGalleryTools
             EditorGUILayout.EndScrollView();
             avatar = (GameObject)EditorGUILayout.ObjectField(new GUIContent(ImageGalleryLocalization.T("Avatar (optional)"),
                 ImageGalleryLocalization.T("Drag your avatar GameObject or prefab here.")), avatar, typeof(GameObject), true);
+            EditorGUI.BeginChangeCheck();
+            var menuNameRect = EditorGUILayout.GetControlRect();
+            var menuNameField = EditorGUI.PrefixLabel(menuNameRect,
+                new GUIContent(ImageGalleryLocalization.T("Menu name (optional)")));
+            menuName = EditorGUI.TextField(menuNameField, menuName);
+            if (string.IsNullOrWhiteSpace(menuName) && Event.current.type == EventType.Repaint)
+            {
+                var placeholder = new Rect(menuNameField.x + 3, menuNameField.y,
+                    Mathf.Max(0, menuNameField.width - 6), menuNameField.height);
+                var placeholderStyle = new GUIStyle(EditorStyles.label);
+                placeholderStyle.normal.textColor = EditorStyles.centeredGreyMiniLabel.normal.textColor;
+                GUI.Label(placeholder, "Gallery", placeholderStyle);
+            }
+            if (EditorGUI.EndChangeCheck()) menuNameEdited = true;
             string targetError = null;
             try { ImageGalleryPlacement.Resolve(avatar); } catch (Exception e) { targetError = e.Message; }
             optional = EditorGUILayout.Foldout(optional, ImageGalleryLocalization.T("Optional Settings"), true);
@@ -105,7 +128,6 @@ namespace ImageGalleryTools
             {
                 addGrid = EditorGUILayout.ToggleLeft(ImageGalleryLocalization.T("Add grid view (for fun; not recommended for performance)"), addGrid);
                 if (addGrid) EditorGUILayout.LabelField(ImageGalleryLocalization.T("Adds 1 mesh and 1 active material slot per atlas."), EditorStyles.wordWrappedMiniLabel);
-                ownerName = EditorGUILayout.TextField(ImageGalleryLocalization.T("Menu owner"), ownerName);
                 detach = EditorGUILayout.ToggleLeft(new GUIContent(ImageGalleryLocalization.T("Do not armature link/bone proxy to chest"),
                     ImageGalleryLocalization.T("Removes the chest bone proxy from MainViewerRoot/DefaultPosition. The viewer keeps its authored constraints, but you must position and attach its anchor yourself.")), detach);
             }
@@ -130,7 +152,7 @@ namespace ImageGalleryTools
                 string name = Path.GetFileName(selectedFolder);
                 folder = ImageGalleryAssets.UniqueFolder(ImageGalleryAssets.BuildFolder + "/" + name);
                 root = ImageGalleryGenerator.Build(selectedFolder, folder, new ImageGalleryBuildOptions
-                { AddGrid = addGrid, DetachFromChest = detach, OwnerDisplayName = ownerName });
+                { AddGrid = addGrid, DetachFromChest = detach, MenuName = menuName });
                 var attached = ImageGalleryPlacement.Attach(root, avatar);
                 completion = ImageGalleryLocalization.F(attached != null
                     ? "Step 2 done. Added to {0}. Prefab: {1}. Position the gallery object if it is out of view."

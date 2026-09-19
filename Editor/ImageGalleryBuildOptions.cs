@@ -23,7 +23,7 @@ namespace ImageGalleryTools
     {
         public bool AddGrid;
         public bool DetachFromChest;
-        public string OwnerDisplayName;
+        public string MenuName;
     }
 
     public static partial class ImageGalleryGenerator

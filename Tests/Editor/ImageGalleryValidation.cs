@@ -157,11 +157,11 @@ namespace ImageGalleryTools
         {
             string source = Fixture(count), output = TestRoot + "/Build " + count;
             var gallery = ImageGalleryGenerator.Build(source, output,
-                new ImageGalleryBuildOptions { AddGrid = count == 9, DetachFromChest = count == 9, OwnerDisplayName = count == 1 ? "" : "Bob" });
+                new ImageGalleryBuildOptions { AddGrid = count == 9, DetachFromChest = count == 9, MenuName = count == 1 ? "" : "Holiday photos" });
             try
             {
                 Check(gallery.name == Path.GetFileName(source), "Root named after atlas folder: " + count);
-                Check(gallery.GetComponent<ModularAvatarMenuItem>().label == (count == 1 ? "My Images" : "Bob's Images"), "Owner menu label: " + count);
+                Check(gallery.GetComponent<ModularAvatarMenuItem>().label == (count == 1 ? "Gallery" : "Holiday photos"), "Custom menu label with Gallery fallback: " + count);
                 var viewer = gallery.transform.Find(ImageGalleryGenerator.MainViewerPath);
                 Check(viewer.GetComponent<MeshRenderer>() != null && viewer.GetComponent<SkinnedMeshRenderer>() == null, "Regular renderer: " + count);
                 Check(!viewer.gameObject.activeSelf, "Viewer saved hidden: " + count);
