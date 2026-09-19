@@ -42,6 +42,10 @@ namespace ImageGalleryTools
             var viewer = template.transform.Find(MainViewerPath);
             if (viewer == null || viewer.GetComponent<MeshRenderer>() == null || viewer.GetComponent<MeshFilter>()?.sharedMesh == null)
                 throw new InvalidDataException("The template needs the regular mesh at MainViewerRoot/MainViewerArmature/Bone1/Bone2/MainViewer/default.");
+            var preview = template.transform.Find(PositionPreviewPath);
+            if (preview == null || preview.GetComponent<MeshRenderer>() == null || preview.GetComponent<MeshFilter>()?.sharedMesh == null ||
+                !preview.parent.CompareTag("EditorOnly"))
+                throw new InvalidDataException("The template needs the positioning preview mesh under its EditorOnly helper.");
             RequireTemplateMenu(template, "MI_Setting");
             RequireTemplateMenu(template, "MI_Setting/MI_HideViewer");
             var resize = RequireTemplateMenu(template, "MI_Setting/MI_Resize");

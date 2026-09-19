@@ -21,6 +21,7 @@ namespace ImageGalleryTools
     {
         private const int ItemsPerPage = 8;
         internal const string MainViewerPath = "MainViewerRoot/MainViewerArmature/Bone1/Bone2/MainViewer/default";
+        internal const string PositionPreviewPath = "MainViewerRoot/MainViewerArmature/Bone1/Bone2/this is just to help position and is EditorOnly tag. it will be deleted on build/default";
         private const string GridViewPath = "GridViewRoot/GridView";
 
         private static GameObject BuildCore(
@@ -260,6 +261,13 @@ namespace ImageGalleryTools
                 BuildMAIntegration(root, ctrl, entries, generatedRoot, atlases,
                     instanceName, pIndex, pHidden, pGrid, addGrid);
                 BuildResizeControl(root, ctrl, generatedRoot, instanceName);
+                // The authored EditorOnly helper shows the initial image without revealing the runtime viewer.
+                var preview = root.transform.Find(PositionPreviewPath);
+                preview.GetComponent<MeshRenderer>().sharedMaterial = viewerMats[0];
+                preview.GetComponent<MeshRenderer>().enabled = true;
+                preview.localScale *= DefaultScale;
+                preview.parent.gameObject.SetActive(true);
+                preview.gameObject.SetActive(true);
                 ApplyMenuIcons(root);
                 AssetDatabase.SaveAssets();
 

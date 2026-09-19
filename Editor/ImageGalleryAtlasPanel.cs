@@ -23,7 +23,7 @@ namespace ImageGalleryTools
         [SerializeField] private bool advanced;
         private string defaultName;
         [SerializeField] private ImageGalleryAtlasBuilder.Background background;
-        [SerializeField] private ImageGalleryAtlasBuilder.SortBy sort;
+        [SerializeField] private ImageGalleryAtlasBuilder.SortBy sort = ImageGalleryAtlasBuilder.SortBy.DateModified;
         [SerializeField] private bool descending;
         [SerializeField] private bool removeWhiteBorder;
         [SerializeField] private bool includeSubfolders = true;

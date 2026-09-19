@@ -38,6 +38,8 @@ Optional Settings contains:
 
 Builds are saved under `Step 2. Generated Prefabs` inside the tool folder. All three default step folders follow the ImageGallery tool folder if it is relocated. Atlas discovery searches the tool folder and includes explicitly selected custom exports. Downloads and generated outputs, including their folder metadata, are ignored by Git. The generated root uses the atlas folder's name. Position that object if the gallery is out of view.
 
+Step 2 also fills the template's EditorOnly positioning helper with the first image at the viewer's initial 33% size. Use this visible preview to position the gallery in the editor. The helper is removed during the avatar build; the actual viewer still starts hidden.
+
 ## In VRChat
 
 The viewer starts hidden, including when animations are not running. Select an image to reveal it; select the same image again to turn it off. Hide Images is a toggle: enable it to hide the viewer, then disable it to show the selected image again. It uses the synced ImageGallery_Hidden parameter without clearing ImageGallery_ImageIndex. Selecting another image while hidden updates the selection but keeps the viewer hidden until Hide Images is disabled. With no image selected (index zero), the viewer stays hidden. Image menus use ranges such as 1–8 and 9–16. A gallery supports up to 255 images; split larger collections into separate atlas sets. Modular Avatar isolates each gallery's parameters, allowing multiple galleries on one avatar. Rebuild existing galleries in Step 2 to use the reversible Hide Images toggle.

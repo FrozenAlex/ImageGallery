@@ -167,6 +167,12 @@ namespace ImageGalleryTools
                 Check(!viewer.gameObject.activeSelf, "Viewer saved hidden: " + count);
                 Check(Mathf.Approximately(viewer.localScale.x, .33f), "Default mesh scale: " + count);
                 Check(viewer.GetComponent<MeshRenderer>().sharedMaterial.mainTexture != null, "Atlas replaces default material: " + count);
+                var preview = gallery.transform.Find(ImageGalleryGenerator.PositionPreviewPath);
+                Check(preview != null && preview.parent.CompareTag("EditorOnly") && preview.gameObject.activeInHierarchy,
+                    "EditorOnly positioning preview stays visible: " + count);
+                Check(preview.GetComponent<MeshRenderer>().sharedMaterial == viewer.GetComponent<MeshRenderer>().sharedMaterial,
+                    "Positioning preview uses first image including atlas UVs: " + count);
+                Check(Mathf.Approximately(preview.localScale.x, viewer.localScale.x), "Preview matches initial viewer scale: " + count);
                 Check((gallery.transform.Find("GridViewRoot") != null) == (count == 9), "Grid option: " + count);
                 Check((gallery.transform.Find("MainViewerRoot/DefaultPosition").GetComponent<ModularAvatarBoneProxy>() == null) == (count == 9), "Chest proxy option: " + count);
                 var parameters = gallery.GetComponent<ModularAvatarParameters>().parameters;
@@ -316,6 +322,8 @@ namespace ImageGalleryTools
                     gallery.transform.SetParent(avatar.transform, false);
                 }
                 nadena.dev.ndmf.AvatarProcessor.ProcessAvatar(avatar);
+                Check(!avatar.GetComponentsInChildren<Transform>(true).Any(t => t.name == "this is just to help position and is EditorOnly tag. it will be deleted on build"),
+                    "Avatar build strips positioning previews");
                 var descriptor = avatar.GetComponent<VRCAvatarDescriptor>();
                 var parameters = descriptor.expressionParameters.parameters.Where(p => p.name.Contains("ImageGallery_ImageIndex")).ToArray();
                 Check(parameters.Length == 2 && parameters[0].name != parameters[1].name, "MA build isolates both gallery selections");

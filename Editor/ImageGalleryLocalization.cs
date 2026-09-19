@@ -24,6 +24,7 @@ namespace ImageGalleryTools
         internal static readonly Dictionary<string, (string ja, string ru)> Translations = new Dictionary<string, (string ja, string ru)>
         {
             { "ImageGallery created", ("ImageGalleryを作成しました", "ImageGallery создана") },
+            { "The template needs the positioning preview mesh under its EditorOnly helper.", ("テンプレートにはEditorOnlyヘルパーの子として配置確認用のプレビューメッシュが必要です。", "В шаблоне нужна сетка предпросмотра внутри вспомогательного объекта с тегом EditorOnly.") },
             { "In the Hierarchy, drag and drop \"{0}\" onto your avatar's root GameObject.\n\nPosition the gallery if it is out of view.", ("Hierarchyで「{0}」をアバターのルートGameObjectにドラッグ＆ドロップしてください。\n\nギャラリーが見えない場合は、位置を調整してください。", "В окне Hierarchy перетащите «{0}» на корневой GameObject вашего аватара.\n\nЕсли галерею не видно, переместите её.") },
             { "OK", ("OK", "ОК") },
             { "Images per atlas", ("アトラスごとの画像数", "Изображений в атласе") },
