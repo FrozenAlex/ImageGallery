@@ -44,6 +44,8 @@ namespace ImageGalleryTools
 
         private void OnEnable()
         {
+            if (!Application.isBatchMode) outputFolder = EditorPrefs.GetString("ImageGallery.DownloadFolder." + Hash128.Compute(Application.dataPath), outputFolder);
+            outputFolder = ImageGalleryAssets.UpdatedOutputFolder(outputFolder, "Step 0. VRCImageDownloads", ImageGalleryAssets.DownloadFolder);
             closed = false;
             restoringSession = false;
             observedUserId = SignedIn ? APIUser.CurrentUser.id : null;
@@ -54,6 +56,7 @@ namespace ImageGalleryTools
 
         private void OnDisable()
         {
+            if (!Application.isBatchMode) EditorPrefs.SetString("ImageGallery.DownloadFolder." + Hash128.Compute(Application.dataPath), outputFolder ?? "");
             closed = true;
             restoreVersion++;
             operation?.Cancel();
@@ -130,7 +133,7 @@ namespace ImageGalleryTools
 
         private void DrawHeader(int selected)
         {
-            EditorGUILayout.Space(4, false);
+            EditorGUILayout.HelpBox(ImageGalleryLocalization.T("Optional: import images from VRChat, or go straight to Step 1 with your own image folder."), MessageType.Info);
             EditorGUILayout.Space(8, false);
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
@@ -138,7 +141,7 @@ namespace ImageGalleryTools
             {
                 ImageGalleryUI.Status(SignedIn ? ImageGalleryLocalization.F("SDK account: {0}", APIUser.CurrentUser.displayName).ToString() : ImageGalleryLocalization.T("Sign in through the VRChat SDK"), SignedIn);
                 EditorGUILayout.LabelField(ImageGalleryLocalization.T("This reuses your login in VRChat SDK > Show Control Panel > Authentication."), EditorStyles.wordWrappedMiniLabel);
-                if (GUILayout.Button(SignedIn ? ImageGalleryLocalization.T("Open SDK account panel") : ImageGalleryLocalization.T("Open VRChat SDK to sign in")))
+                if (GUILayout.Button(SignedIn ? ImageGalleryHelp.C("Open SDK account panel") : ImageGalleryHelp.C("Open VRChat SDK to sign in")))
                     EditorApplication.ExecuteMenuItem("VRChat SDK/Show Control Panel");
             }
 
@@ -146,12 +149,12 @@ namespace ImageGalleryTools
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    prints = EditorGUILayout.ToggleLeft(ImageGalleryLocalization.T("Prints"), prints, GUILayout.Width(100));
-                    gallery = EditorGUILayout.ToggleLeft(ImageGalleryLocalization.T("Gallery photos"), gallery);
+                    prints = EditorGUILayout.ToggleLeft(ImageGalleryHelp.C("Prints"), prints, GUILayout.Width(100));
+                    gallery = EditorGUILayout.ToggleLeft(ImageGalleryHelp.C("Gallery photos"), gallery);
                     using (new EditorGUI.DisabledScope(!SignedIn || (!prints && !gallery)))
                     {
                         var loadStyle = new GUIStyle(GUI.skin.button) { fontStyle = FontStyle.Bold, wordWrap = true };
-                        if (GUILayout.Button(ImageGalleryLocalization.T("Load images"), loadStyle,
+                        if (GUILayout.Button(ImageGalleryHelp.C("Load images"), loadStyle,
                             GUILayout.Width(180), GUILayout.MinHeight(30))) Run(LoadImages);
                     }
                 }
@@ -161,8 +164,8 @@ namespace ImageGalleryTools
             using (new EditorGUI.DisabledScope(Busy))
             {
                 EditorGUILayout.LabelField(ImageGalleryLocalization.F("{0} images • {1} selected", images.Count, selected).ToString(), EditorStyles.boldLabel);
-                if (GUILayout.Button(ImageGalleryLocalization.T("All"), GUILayout.Width(45))) images.ForEach(i => i.Selected = true);
-                if (GUILayout.Button(ImageGalleryLocalization.T("None"), GUILayout.Width(115))) images.ForEach(i => i.Selected = false);
+                if (GUILayout.Button(ImageGalleryHelp.C("All"), GUILayout.Width(45))) images.ForEach(i => i.Selected = true);
+                if (GUILayout.Button(ImageGalleryHelp.C("None"), GUILayout.Width(115))) images.ForEach(i => i.Selected = false);
             }
         }
 
@@ -176,7 +179,7 @@ namespace ImageGalleryTools
                 {
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        image.Selected = EditorGUILayout.Toggle(image.Selected, GUILayout.Width(20), GUILayout.Height(PreviewSize));
+                        image.Selected = EditorGUILayout.Toggle(new GUIContent("", ImageGalleryLocalization.T("Select this image for download.")), image.Selected, GUILayout.Width(20), GUILayout.Height(PreviewSize));
                         DrawPreview(image);
                         EditorGUILayout.LabelField(new GUIContent(string.IsNullOrWhiteSpace(image.Title) ? image.Id : image.Title, image.Id), GUILayout.Height(PreviewSize));
                         EditorGUILayout.LabelField(image.Kind == "prints" ? ImageGalleryLocalization.T("Print") : ImageGalleryLocalization.T("Gallery"), GUILayout.Width(80), GUILayout.Height(PreviewSize));
@@ -194,20 +197,20 @@ namespace ImageGalleryTools
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    outputFolder = EditorGUILayout.TextField(ImageGalleryLocalization.T("Download folder"), outputFolder);
-                    if (GUILayout.Button(ImageGalleryLocalization.T("Browse"), GUILayout.Width(70)))
+                    outputFolder = EditorGUILayout.TextField(ImageGalleryHelp.C("Download folder"), outputFolder);
+                    if (GUILayout.Button(ImageGalleryHelp.C("Browse", "Local destination for downloaded images. Completed downloads become the Step 1 input folder."), GUILayout.Width(70)))
                     {
                         string folder = EditorUtility.OpenFolderPanel(ImageGalleryLocalization.T("Download VRChat images"), outputFolder, "");
                         if (!string.IsNullOrEmpty(folder)) outputFolder = folder;
                     }
                 }
                 using (new EditorGUI.DisabledScope(!SignedIn || selected == 0 || string.IsNullOrWhiteSpace(outputFolder)))
-                    if (GUILayout.Button(ImageGalleryLocalization.F("Download selected ({0})", selected).ToString(), GUILayout.Height(30))) Run(DownloadSelected);
+                    if (GUILayout.Button(new GUIContent(ImageGalleryLocalization.F("Download selected ({0})", selected).ToString(), ImageGalleryHelp.Tooltip("Download selected")), GUILayout.Height(30))) Run(DownloadSelected);
             }
             if (Busy)
             {
                 EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), progress, status);
-                if (GUILayout.Button(ImageGalleryLocalization.T("Cancel"))) { operation.Cancel(); status = "Cancelling..."; }
+                if (GUILayout.Button(ImageGalleryHelp.C("Cancel"))) { operation.Cancel(); status = "Cancelling..."; }
             }
             if (statusType == MessageType.Error || statusType == MessageType.Warning)
                 EditorGUILayout.HelpBox(status, statusType);

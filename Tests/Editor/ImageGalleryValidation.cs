@@ -27,10 +27,10 @@ using nadena.dev.modular_avatar.core;
 namespace ImageGalleryTools
 {
     // Explicit batch entry point. Never runs automatically in an artist's project.
-    public static class ImageGalleryValidation
+    public static partial class ImageGalleryValidation
     {
         private static readonly List<string> checks = new List<string>();
-        private const string TestRoot = "Assets/ImageGalleryValidation";
+        private static string TestRoot = "Assets/ImageGalleryValidation";
         private static void Check(bool condition, string description)
         {
             if (!condition) throw new Exception("Validation failed: " + description);
@@ -58,9 +58,10 @@ namespace ImageGalleryTools
                 ValidateLayout();
                 ValidateTranslations();
                 await ValidatePacking();
-                foreach (int count in new[] { 1, 8, 9, 255 }) ValidateBuild(count);
+                foreach (int count in new[] { 1, 2, 8, 9, 255 }) ValidateBuild(count);
                 ValidateRejection();
                 ValidatePlacement();
+                ValidateFeatures();
                 ValidateMergedGalleries();
                 Check(ImageGalleryUI.Icon(true) != null && ImageGalleryUI.Icon(false) != null, "SDK status icons load");
             }
@@ -195,7 +196,7 @@ namespace ImageGalleryTools
                 Check(photos.Length == count && photos.Select(p => p.Control.value).OrderBy(v => v).SequenceEqual(Enumerable.Range(1, count).Select(i => (float)i)), "All image selections 1..N: " + count);
                 Check(photos.All(p => p.Control.type == VRCExpressionsMenu.Control.ControlType.Toggle &&
                     p.Control.parameter.name == "ImageGallery_ImageIndex"), "Image controls remain selection toggles: " + count);
-                var hideControl = gallery.transform.Find("MI_Setting/MI_HideViewer").GetComponent<ModularAvatarMenuItem>().Control;
+                var hideControl = gallery.transform.Find("Setting/HideViewer").GetComponent<ModularAvatarMenuItem>().Control;
                 Check(hideControl.type == VRCExpressionsMenu.Control.ControlType.Toggle &&
                     hideControl.parameter.name == "ImageGallery_Hidden" && hideControl.value == 1,
                     "Hide toggle is independent of image selection: " + count);
@@ -313,6 +314,8 @@ namespace ImageGalleryTools
         private static void ValidateMergedGalleries()
         {
             var avatar = new GameObject("Two galleries", typeof(Animator), typeof(VRCAvatarDescriptor));
+            var rig = CreateHumanoidRig(avatar);
+            avatar.GetComponent<Animator>().avatar = rig;
             try
             {
                 for (int i = 0; i < 2; i++)
@@ -333,8 +336,38 @@ namespace ImageGalleryTools
                     "MA build isolates both gallery visibility toggles");
                 Check(hiddenParameters.All(p => p.valueType == VRCExpressionParameters.ValueType.Bool &&
                     p.networkSynced && !p.saved && p.defaultValue == 0), "Merged visibility toggles are synced, unsaved and off by default");
+                var controls = avatar.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Bone3.L.001" || t.name == "Bone3.R.001").ToArray();
+                Check(controls.Length == 4, "Both merged galleries retain their resize control bones");
+                foreach (var control in controls)
+                {
+                    var physics = control.GetComponentInParent<VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBone>();
+                    Check(physics != null && physics.ignoreTransforms.Any(t => t != null && control.IsChildOf(t)), "Merged controls excluded from PhysBone simulation: " + control.name);
+                }
+                var fx = (AnimatorController)descriptor.baseAnimationLayers.Single(l => l.type == VRCAvatarDescriptor.AnimLayerType.FX).animatorController;
+                var resizeParameters = fx.parameters.Where(p => p.name.Contains(ImageGalleryAnimator.Resize)).Select(p => p.name).ToArray();
+                Check(resizeParameters.Length == 2, "Both merged resize parameters survive MA processing");
+                var graph = PlayableGraph.Create("Merged resize validation");
+                try
+                {
+                    graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                    var playable = AnimatorControllerPlayable.Create(graph, fx);
+                    avatar.GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    AnimationPlayableOutput.Create(graph, "Merged resize", avatar.GetComponent<Animator>()).SetSourcePlayable(playable);
+                    graph.Play();
+                    foreach (string parameter in resizeParameters) playable.SetFloat(parameter, 1);
+                    for (int i = 0; i < 4; i++) graph.Evaluate(.1f);
+                    var large = controls.Select(t => t.localPosition).ToArray();
+                    foreach (string parameter in resizeParameters) playable.SetFloat(parameter, 0);
+                    for (int i = 0; i < 4; i++) graph.Evaluate(.1f);
+                    for (int i = 0; i < controls.Length; i++)
+                    {
+                        Check(Vector3.Distance(large[i], controls[i].localPosition) > .1f, "Merged resize moves arrow toward center: " + controls[i].name);
+                        Check(Mathf.Approximately(controls[i].localScale.x, .1f), "Merged resize scales preview and contact branch: " + controls[i].name);
+                    }
+                }
+                finally { graph.Destroy(); }
             }
-            finally { UnityEngine.Object.DestroyImmediate(avatar); }
+            finally { UnityEngine.Object.DestroyImmediate(avatar); UnityEngine.Object.DestroyImmediate(rig); }
         }
     }
 }

@@ -24,6 +24,14 @@ namespace ImageGalleryTools
         public bool AddGrid;
         public bool DetachFromChest;
         public string MenuName;
+        public bool AddSideContacts = true;
+        public bool RemovePhysBone;
+        public ImageGalleryLabelMode ImageLabels;
+        public ImageGalleryShader Shader;
+        public Material SourceMaterial;
+        public ImageGalleryTarget Target = ImageGalleryTarget.PC;
+        public int AndroidMaxSize = 1024;
+        public bool AndroidWhiteBackground;
     }
 
     public static partial class ImageGalleryGenerator
@@ -46,9 +54,14 @@ namespace ImageGalleryTools
             if (preview == null || preview.GetComponent<MeshRenderer>() == null || preview.GetComponent<MeshFilter>()?.sharedMesh == null ||
                 !preview.parent.CompareTag("EditorOnly"))
                 throw new InvalidDataException("The template needs the positioning preview mesh under its EditorOnly helper.");
-            RequireTemplateMenu(template, "MI_Setting");
-            RequireTemplateMenu(template, "MI_Setting/MI_HideViewer");
-            var resize = RequireTemplateMenu(template, "MI_Setting/MI_Resize");
+            RequireTemplateMenu(template, "Setting");
+            RequireTemplateMenu(template, "Setting/HideViewer");
+            RequireTemplateMenu(template, "Setting/HandConstraint");
+            var resize = RequireTemplateMenu(template, "Setting/Resize");
+            if (template.GetComponent<ModularAvatarMenuInstaller>() == null)
+                throw new InvalidDataException("The prefab template needs its authored MA Menu Installer.");
+            ImageGalleryAnimator.ValidateTemplate(template, options);
+            ImageGalleryMaterials.Validate(options);
             if (resize.Control.subParameters == null || resize.Control.subParameters.Length == 0)
                 throw new InvalidDataException("The template Resize control needs a radial sub-parameter.");
             if (template.GetComponent<ModularAvatarMenuItem>() == null)
@@ -58,7 +71,7 @@ namespace ImageGalleryTools
             if (options.AddGrid)
             {
                 if (template.transform.Find(GridViewPath) == null) throw new InvalidDataException("The template has no Grid View.");
-                RequireTemplateMenu(template, "MI_Setting/MI_GridView");
+                RequireTemplateMenu(template, "Setting/GridView");
             }
             foreach (var atlas in manifest.atlases)
             {
@@ -127,6 +140,8 @@ namespace ImageGalleryTools
                     gallery.transform.localPosition = position;
                     gallery.transform.localRotation = rotation;
                     gallery.transform.localScale = scale;
+                    Undo.RecordObject(gallery, "Name ImageGallery");
+                    EnsureUniqueSiblingName(gallery.transform);
                 }
                 EditorSceneManager.MarkSceneDirty(gallery.scene);
                 Selection.activeGameObject = gallery;
@@ -138,6 +153,17 @@ namespace ImageGalleryTools
                 throw;
             }
             finally { Undo.CollapseUndoOperations(undoGroup); }
+        }
+
+        internal static void EnsureUniqueSiblingName(Transform gallery)
+        {
+            if (gallery.parent == null) return;
+            var names = new System.Collections.Generic.HashSet<string>();
+            foreach (Transform sibling in gallery.parent)
+                if (sibling != gallery) names.Add(sibling.name);
+            string original = gallery.name, unique = original;
+            for (int suffix = 2; names.Contains(unique); suffix++) unique = original + " (" + suffix + ")";
+            gallery.name = unique;
         }
     }
 }

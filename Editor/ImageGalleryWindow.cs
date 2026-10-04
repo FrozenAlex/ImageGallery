@@ -51,7 +51,7 @@ namespace ImageGalleryTools
                     labels[i] = new GUIContent(ImageGalleryLocalization.T(titles[i]) +
                         (i == 0 ? "\n<b>(" + ImageGalleryLocalization.T("Optional") + ")</b>" : ""),
                         Panels[i].Completed ? ImageGalleryUI.Icon(true) : null,
-                        ImageGalleryLocalization.T(i == 0 ? "Optional" : titles[i]));
+                        ImageGalleryHelp.Tooltip(titles[i]));
                 // Toolbar substitutes different first/middle/last styles. Draw each
                 // tab with the same style and explicit bounds so all sizes match.
                 var tabStyle = new GUIStyle(EditorStyles.miniButton)
@@ -107,14 +107,21 @@ namespace ImageGalleryTools
     {
         internal static Texture2D Icon(bool success) => Resources.Load<Texture2D>(
             "PerformanceIcons/" + (success ? "Perf_Great_32" : "Perf_Horrible_32"));
-        internal static void Status(string text, bool success)
+        internal static void Status(string text, bool success, float availableWidth = 0)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.Label(Icon(success), GUILayout.Width(22), GUILayout.Height(22));
                 // GUILayout calculates wrapped height from the actual available width.
                 // EditorGUILayout.LabelField reserves a single line and clips long results.
-                GUILayout.Label(text, EditorStyles.wordWrappedLabel, GUILayout.ExpandWidth(true));
+                if (availableWidth > 0)
+                {
+                    // Reserve room for the icon, margins and a vertical scroll bar even
+                    // on the first layout after changing language or window size.
+                    float height = EditorStyles.wordWrappedLabel.CalcHeight(new GUIContent(text), Mathf.Max(1, availableWidth - 64));
+                    GUILayout.Label(text, EditorStyles.wordWrappedLabel, GUILayout.ExpandWidth(true), GUILayout.MinHeight(height));
+                }
+                else GUILayout.Label(text, EditorStyles.wordWrappedLabel, GUILayout.ExpandWidth(true));
             }
         }
     }

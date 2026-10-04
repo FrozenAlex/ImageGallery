@@ -166,10 +166,14 @@ namespace ImageGalleryTools
                 ("zh-Hans", key => ImageGalleryCjkLocalization.Translations.TryGetValue(key, out var value) ? value.hans : null),
                 ("zh-Hant", key => ImageGalleryCjkLocalization.Translations.TryGetValue(key, out var value) ? value.hant : null)
             });
-        static ImageGalleryLocalization() { }
+        static ImageGalleryLocalization() { ImageGalleryNewStrings.Register(Translations, ImageGalleryCjkLocalization.Translations); }
         internal static string T(string key) => key != null && Localizer.TryGetLocalizedString(key, out var value) ? value : key ?? "";
         internal static ImageGalleryText F(string key, params object[] args) => new ImageGalleryText(key, args);
-        internal static void DrawSelector() => LanguageSwitcher.DrawImmediate();
+        internal static void DrawSelector()
+        {
+            LanguageSwitcher.DrawImmediate();
+            GUI.Label(GUILayoutUtility.GetLastRect(), new GUIContent("", T("Change the installer language.")));
+        }
         internal static void Watch(EditorWindow window, string title)
         {
             window.titleContent = new GUIContent(T(title));

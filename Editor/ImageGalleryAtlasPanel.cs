@@ -8,6 +8,7 @@
  */
 #if UNITY_EDITOR
 using System;
+using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -55,8 +56,12 @@ namespace ImageGalleryTools
             Completed = false;
         }
 
+        private static string PreferenceKey => "ImageGallery.Atlas." + Hash128.Compute(Application.dataPath);
         private void OnEnable()
         {
+            if (!Application.isBatchMode && EditorPrefs.HasKey(PreferenceKey)) JsonUtility.FromJsonOverwrite(EditorPrefs.GetString(PreferenceKey), this);
+            outputFolder = ImageGalleryAssets.UpdatedOutputFolder(outputFolder, "Step 1. Generated Atlas", ImageGalleryAssets.AtlasFolder);
+            Completed = false;
             closed = false;
             countedFolder = null;
             hasImageCount = false;
@@ -68,13 +73,13 @@ namespace ImageGalleryTools
             outputFolder = NewOutputFolder(outputFolder);
         }
 
-        private void OnDisable() { closed = true; countVersion++; operation?.Cancel(); }
+        private void OnDisable() { if (!Application.isBatchMode) EditorPrefs.SetString(PreferenceKey, JsonUtility.ToJson(this)); closed = true; countVersion++; operation?.Cancel(); }
 
         internal override void Tick() { UpdateDefaultName(); RefreshImageCount(); }
         private void UpdateDefaultName()
         {
             string owner = ImageGallerySDKSession.SignedIn ? VRC.Core.APIUser.CurrentUser.displayName : "";
-            string name = ImageGalleryAssets.SafeName(string.IsNullOrEmpty(owner) ? "Image Atlases" : owner + "'s Image Atlases");
+            string name = ImageGalleryAssets.SafeName(string.IsNullOrEmpty(owner) ? "Image Atlases" : owner);
             if (operation == null && (string.IsNullOrEmpty(outputFolder) || outputFolder == defaultName))
                 outputFolder = ImageGalleryAssets.UniqueFolder(ImageGalleryAssets.AtlasFolder + "/" + name);
             defaultName = ImageGalleryAssets.UniqueFolder(ImageGalleryAssets.AtlasFolder + "/" + name);
@@ -120,7 +125,7 @@ namespace ImageGalleryTools
 
         private void DrawEstimate()
         {
-            EditorGUILayout.LabelField(ImageGalleryLocalization.T("Estimated prefab performance"), EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(ImageGalleryHelp.C("Texture estimate", "Atlas textures only; desktop texture imports."), EditorStyles.boldLabel);
             if (!hasImageCount) { EditorGUILayout.LabelField(ImageGalleryLocalization.T("Counting images...")); return; }
             if (countError != null) { EditorGUILayout.LabelField(ImageGalleryLocalization.T(countError), EditorStyles.wordWrappedLabel); return; }
             var estimate = new ImageGalleryAtlasEstimate(imageCount, atlasSize, imagesPerAtlas, compression, background);
@@ -130,7 +135,7 @@ namespace ImageGalleryTools
             var rating = estimate.Rating();
             using (new EditorGUILayout.HorizontalScope())
             {
-                GUILayout.Label(ImageGalleryAtlasEstimate.RatingIcon(rating), GUILayout.Width(22), GUILayout.Height(22));
+                GUILayout.Label(new GUIContent(ImageGalleryAtlasEstimate.RatingIcon(rating), ImageGalleryLocalization.T("Atlas textures only; desktop texture imports.")), GUILayout.Width(22), GUILayout.Height(22));
                 EditorGUILayout.LabelField(new GUIContent(
                     ImageGalleryLocalization.F("Texture memory: ~{0} · {1}", ImageGalleryAtlasEstimate.Bytes(estimate.MemoryTotal),
                         ImageGalleryLocalization.T(rating.ToString())).ToString(),
@@ -146,6 +151,7 @@ namespace ImageGalleryTools
             var row = GUILayoutUtility.GetRect(size, size);
             var square = new Rect(row.center.x - size / 2, row.y, size, size);
             EditorGUI.DrawRect(square, new Color(.10f, .10f, .10f));
+            GUI.Label(square, new GUIContent("", ImageGalleryLocalization.T("Preview of atlas cells. Colored cells contain images; gray cells are unused.")));
             int used = imageCount == 0 ? 0 : (imageCount - 1) % imagesPerAtlas + 1;
             for (int i = 0; i < imagesPerAtlas; i++)
             {
@@ -165,23 +171,28 @@ namespace ImageGalleryTools
             using (new EditorGUI.DisabledScope(operation != null))
             {
                 EditorGUI.BeginChangeCheck();
-                DrawFolder(ImageGalleryLocalization.T("Image folder"), ref inputFolder, false);
-                DrawFolder(ImageGalleryLocalization.T("New atlas folder"), ref outputFolder, true);
-                imagesPerAtlas = EditorGUILayout.IntPopup(ImageGalleryLocalization.T("Images per atlas"), imagesPerAtlas, ImageGalleryAtlasLayout.Labels, ImageGalleryAtlasLayout.Capacities);
-                atlasSize = EditorGUILayout.IntPopup(ImageGalleryLocalization.T("Atlas size"), atlasSize, AtlasSizeLabels, AtlasSizes);
-                advanced = EditorGUILayout.Foldout(advanced, ImageGalleryLocalization.T("Advanced Settings"), true);
+                EditorGUILayout.HelpBox(ImageGalleryLocalization.T("Choose any folder of PNG or JPEG images on your computer. Images do not need to be imported into Unity."), MessageType.Info);
+                DrawFolder("Image folder", ref inputFolder, false);
+                if (hasImageCount) EditorGUILayout.LabelField(ImageGalleryLocalization.F("Images found: {0}", imageCount));
+                if (hasImageCount && imageCount > 255) EditorGUILayout.HelpBox(ImageGalleryLocalization.T("A gallery supports up to 255 images. Split these images into smaller atlas sets."), MessageType.Warning);
+                DrawFolder("New atlas folder", ref outputFolder, true);
+                if (ImageGalleryAssets.IsOutsideAssets(outputFolder)) EditorGUILayout.HelpBox(ImageGalleryLocalization.T("Generated atlas output must be inside this Unity project's Assets folder."), MessageType.Warning);
+                imagesPerAtlas = EditorGUILayout.IntPopup(ImageGalleryHelp.C("Images per atlas"), imagesPerAtlas, ImageGalleryAtlasLayout.Labels.Select(x => new GUIContent(x)).ToArray(), ImageGalleryAtlasLayout.Capacities);
+                atlasSize = EditorGUILayout.IntPopup(ImageGalleryHelp.C("Atlas size"), atlasSize, AtlasSizeLabels.Select(x => new GUIContent(x)).ToArray(), AtlasSizes);
+                advanced = EditorGUILayout.Foldout(advanced, ImageGalleryHelp.C("Advanced Settings"), true);
                 if (advanced)
                 {
-                    includeSubfolders = EditorGUILayout.ToggleLeft(ImageGalleryLocalization.T("Include subfolders"), includeSubfolders);
-                    background = (ImageGalleryAtlasBuilder.Background)EditorGUILayout.Popup(ImageGalleryLocalization.T("Background"), (int)background,
+                    includeSubfolders = ImageGalleryHelp.Toggle("Include subfolders", includeSubfolders);
+                    background = (ImageGalleryAtlasBuilder.Background)EditorGUILayout.Popup(ImageGalleryHelp.C("Background"), (int)background,
                         new[] { ImageGalleryLocalization.T("Transparent"), ImageGalleryLocalization.T("Black"), ImageGalleryLocalization.T("White") });
-                    sort = (ImageGalleryAtlasBuilder.SortBy)EditorGUILayout.Popup(ImageGalleryLocalization.T("Sort by"), (int)sort,
+                    sort = (ImageGalleryAtlasBuilder.SortBy)EditorGUILayout.Popup(ImageGalleryHelp.C("Sort by"), (int)sort,
                         new[] { ImageGalleryLocalization.T("Name"), ImageGalleryLocalization.T("Date modified") });
-                    descending = EditorGUILayout.Toggle(ImageGalleryLocalization.T("Descending order"), descending);
-                    removeWhiteBorder = EditorGUILayout.ToggleLeft(ImageGalleryLocalization.T("Remove white print border"), removeWhiteBorder);
-                    compression = (ImageGalleryAtlasBuilder.Compression)EditorGUILayout.Popup(ImageGalleryLocalization.T("Unity texture compression"), (int)compression,
+                    descending = ImageGalleryHelp.Toggle("Descending order", descending);
+                    removeWhiteBorder = ImageGalleryHelp.Toggle("Remove white print border", removeWhiteBorder);
+                    compression = (ImageGalleryAtlasBuilder.Compression)EditorGUILayout.Popup(ImageGalleryHelp.C("Unity texture compression"), (int)compression,
                         new[] { ImageGalleryLocalization.T("Uncompressed"), ImageGalleryLocalization.T("Compressed") });
                 }
+                if (background == ImageGalleryAtlasBuilder.Background.Transparent) EditorGUILayout.HelpBox(ImageGalleryLocalization.T("Transparent materials can have sorting issues and overdraw."), MessageType.Warning);
                 if (EditorGUI.EndChangeCheck()) Completed = false;
             }
             EditorGUILayout.Space();
@@ -191,11 +202,11 @@ namespace ImageGalleryTools
             if (operation != null)
             {
                 EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(), progress, status);
-                if (GUILayout.Button(ImageGalleryLocalization.T("Cancel"))) operation.Cancel();
+                if (GUILayout.Button(ImageGalleryHelp.C("Cancel"))) operation.Cancel();
             }
             else
-                using (new EditorGUI.DisabledScope(!hasImageCount || countError != null || imageCount == 0))
-                    if (GUILayout.Button(ImageGalleryLocalization.T("Build Atlases"), GUILayout.Height(32))) Build();
+                using (new EditorGUI.DisabledScope(!hasImageCount || countError != null || imageCount == 0 || imageCount > 255))
+                    if (GUILayout.Button(ImageGalleryHelp.C("Build Atlases", !hasImageCount || countError != null || imageCount == 0 || imageCount > 255 ? "Wait for scanning, then choose a folder with 1–255 images." : null), GUILayout.Height(32))) Build();
             if (statusType == MessageType.Error || statusType == MessageType.Warning) EditorGUILayout.HelpBox(status, statusType);
             if (Completed) ImageGalleryUI.Status(ImageGalleryLocalization.T("Step 1 done. Go to Step 2."), true);
         }
@@ -204,13 +215,15 @@ namespace ImageGalleryTools
         {
             using (new EditorGUILayout.HorizontalScope())
             {
-                path = EditorGUILayout.TextField(label, path);
-                if (!GUILayout.Button(ImageGalleryLocalization.T("Browse"), GUILayout.Width(65))) return;
-                string picked = EditorUtility.OpenFolderPanel(label, Directory.Exists(path) ? path : Application.dataPath, "");
+                path = EditorGUILayout.TextField(ImageGalleryHelp.C(label), path);
+                if (!GUILayout.Button(ImageGalleryHelp.C("Browse", output ? "Creates a new folder inside Assets. Existing atlas exports are preserved." : "Choose any folder of PNG or JPEG images on your computer. Images do not need to be imported into Unity."), GUILayout.Width(65))) return;
+                string start = Directory.Exists(path) ? path : Directory.Exists(Path.GetDirectoryName(path)) ? Path.GetDirectoryName(path) : Application.dataPath;
+                string picked = EditorUtility.OpenFolderPanel(ImageGalleryLocalization.T(output ? "Select a folder inside Assets for a new atlas export" : "Select the folder containing your images"), start, "");
                 if (string.IsNullOrEmpty(picked)) return;
                 if (output)
                 {
-                    picked = NewOutputFolder(Path.Combine(picked, "Image Atlases"));
+                    string suggested = Path.GetFileName((path ?? "").TrimEnd('/', '\\'));
+                    picked = NewOutputFolder(Path.Combine(picked, string.IsNullOrWhiteSpace(suggested) ? "Image Atlases" : suggested));
                     string projectRoot = Path.GetFullPath(Application.dataPath + "/..").Replace('\\', '/') + "/";
                     path = picked.Replace('\\', '/');
                     if (path.StartsWith(projectRoot, StringComparison.OrdinalIgnoreCase)) path = path.Substring(projectRoot.Length);
@@ -229,6 +242,7 @@ namespace ImageGalleryTools
             statusType = MessageType.Info;
             try
             {
+                if (ImageGalleryAtlasBuilder.FindImages(inputFolder, sort, descending, includeSubfolders).Length > 255) throw new InvalidOperationException("A gallery supports up to 255 images. Split these images into smaller atlas sets.");
                 string requested = Path.GetFullPath(outputFolder);
                 string parent = Path.GetDirectoryName(requested);
                 string output = Path.GetFullPath(ImageGalleryAssets.UniqueFolder(Path.Combine(parent, ImageGalleryAssets.SafeName(Path.GetFileName(requested)))));

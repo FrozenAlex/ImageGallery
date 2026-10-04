@@ -34,6 +34,7 @@ namespace ImageGalleryTools
                 GUI.DrawTexture(rect, texture, ScaleMode.ScaleToFit, true);
             else
                 GUI.Label(rect, ImageGalleryLocalization.T(failedPreviews.Contains(image) ? "No preview" : "Loading..."), EditorStyles.centeredGreyMiniLabel);
+            GUI.Label(rect, new GUIContent("", ImageGalleryLocalization.T("Preview of the image to download.")));
         }
 
         private void ClearPreviews()

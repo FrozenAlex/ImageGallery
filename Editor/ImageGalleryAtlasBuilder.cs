@@ -74,6 +74,7 @@ namespace ImageGalleryTools
             imageQuality = Math.Max(1, Math.Min(100, imageQuality));
             compressionQuality = Math.Max(0, Math.Min(100, compressionQuality));
             var sources = FindImages(inputFolder, sort, descending, includeSubfolders);
+            if (sources.Length > 255) throw new InvalidDataException("A gallery supports up to 255 images. Split these images into smaller atlas sets.");
             if (sources.Length == 0) throw new InvalidDataException("No PNG or JPEG images found in the input folder.");
             int cellSize = atlasSize / ImageGalleryAtlasLayout.GridSize(imagesPerAtlas);
             if (cellSize < 4) throw new ArgumentException("Atlas cells must be at least 4 pixels wide.");

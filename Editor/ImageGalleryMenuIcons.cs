@@ -22,10 +22,11 @@ namespace ImageGalleryTools
             foreach (var item in root.GetComponentsInChildren<ModularAvatarMenuItem>(true))
             {
                 string iconName = item.gameObject == root ? "imagegallery" :
-                    item.name == "MI_Setting" ? "settings" :
-                    item.name == "MI_GridView" ? "grid" :
-                    item.name == "MI_HideViewer" ? "hide" :
-                    item.name == "MI_Resize" ? "resize" :
+                    item.name == "Setting" ? "settings" :
+                    item.name == "GridView" ? "grid" :
+                    item.name == "HideViewer" ? "hide" :
+                    item.name == "Resize" ? "resize" :
+                    item.name == "HandConstraint" ? "constraint-hand" :
                     item.name == "MainViewerWorldFix" ? "drop-main" :
                     item.name == "GridViewWorldFix" ? "drop-grid" : null;
                 if (iconName == null) continue;

@@ -24,7 +24,7 @@ namespace ImageGalleryTools
             GameObject root, AnimatorController ctrl,
             List<PhotoEntry> entries, string generatedRoot,
             List<Texture2D> atlases, string instanceName,
-            string pIndex, string pHidden, string pGrid, bool addGrid)
+            string pIndex, string pHidden, string pGrid, bool addGrid, ImageGalleryBuildOptions options)
         {
             string projectRoot = Path.GetFullPath(Application.dataPath + "/..");
             string iconsFolder = generatedRoot + "/Icons";
@@ -42,10 +42,19 @@ namespace ImageGalleryTools
                 prms.parameters.Add(new ParameterConfig { nameOrPrefix = pGrid, internalParameter = true,
                     syncType = ParameterSyncType.Bool, saved = false,
                     defaultValue = 0, hasExplicitDefaultValue = true, localOnly = false });
+            prms.parameters.Add(new ParameterConfig { nameOrPrefix = ImageGalleryAnimator.Hand, internalParameter = true,
+                syncType = ParameterSyncType.Bool, saved = false, defaultValue = 0, hasExplicitDefaultValue = true });
+            BindTemplateMenuParameter(root, "Setting/HandConstraint", ImageGalleryAnimator.Hand);
+            RequireTemplateMenu(root, "Setting/HandConstraint").label = "Hand Constraint";
+            if (options.AddSideContacts)
+                foreach (string parameter in new[] { ImageGalleryAnimator.Next, ImageGalleryAnimator.Prev })
+                    prms.parameters.Add(new ParameterConfig { nameOrPrefix = parameter, internalParameter = true,
+                        syncType = ParameterSyncType.Bool, localOnly = true, saved = false });
+            var imageLabels = ImageGalleryLabels.Create(entries.Select(e => e.sourceName).ToArray(), options.ImageLabels);
             // NOTE: root MenuItem submenu comes from the prefab itself - not added here.
 
             // --- installer + animator merge ---
-            root.AddComponent<ModularAvatarMenuInstaller>();
+            // The MA Menu Installer is authored in the prefab and retains its settings.
             var merge = root.AddComponent<ModularAvatarMergeAnimator>();
             merge.animator = ctrl;
             merge.layerType = VRCAvatarDescriptor.AnimLayerType.FX;
@@ -54,15 +63,15 @@ namespace ImageGalleryTools
 
             // Settings and world-fix behavior belong to the template. Only bind the
             // generated parameters; preserve labels, icons, toggles and references.
-            RequireTemplateMenu(root, "MI_Setting");
-            var hide = RequireTemplateMenu(root, "MI_Setting/MI_HideViewer");
+            RequireTemplateMenu(root, "Setting");
+            var hide = RequireTemplateMenu(root, "Setting/HideViewer");
             hide.label = "Hide Images";
             SetControl(hide, PortableControlType.Toggle, pHidden, 1, hide.Control.icon);
             if (addGrid)
-                BindTemplateMenuParameter(root, "MI_Setting/MI_GridView", pGrid);
+                BindTemplateMenuParameter(root, "Setting/GridView", pGrid);
             else
             {
-                foreach (string path in new[] { "MI_Setting/MI_GridView", "MI_Setting/GridViewWorldFix" })
+                foreach (string path in new[] { "Setting/GridView", "Setting/GridViewWorldFix" })
                 {
                     var item = root.transform.Find(path);
                     if (item != null) UnityEngine.Object.DestroyImmediate(item.gameObject);
@@ -116,7 +125,7 @@ namespace ImageGalleryTools
                     var go = new GameObject($"MI_Photo_{e.photoIndex:000}");
                     go.transform.SetParent(parent, false);
                     var item = go.AddComponent<ModularAvatarMenuItem>();
-                    item.label = $"{e.photoIndex + 1}";
+                    item.label = imageLabels[e.photoIndex];
                     item.MenuSource = SubmenuSource.Children;
                     SetControl(item, PortableControlType.Toggle, pIndex, e.photoIndex + 1, icon);
                 }

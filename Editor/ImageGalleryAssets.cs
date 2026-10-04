@@ -31,9 +31,18 @@ namespace ImageGalleryTools
                 return Path.GetDirectoryName(Path.GetDirectoryName(path)).Replace('\\', '/');
             }
         }
-        internal static string DownloadFolder => ToolFolder + "/Step 0. VRCImageDownloads";
-        internal static string AtlasFolder => ToolFolder + "/Step 1. Generated Atlas";
-        internal static string BuildFolder => ToolFolder + "/Step 2. Generated Prefabs";
+        internal static string DownloadFolder => ToolFolder + "/Step 0. VRCImgDL";
+        internal static string AtlasFolder => ToolFolder + "/Step 1. Gen. Atlas";
+        internal static string BuildFolder => ToolFolder + "/Step 2. Gen. Prefab";
+        internal static string UpdatedOutputFolder(string path, string oldName, string newFolder)
+        {
+            if (string.IsNullOrEmpty(path)) return path;
+            string full = Path.GetFullPath(path).Replace('\\', '/').TrimEnd('/');
+            string old = Path.GetFullPath(ToolFolder + "/" + oldName).Replace('\\', '/');
+            if (string.Equals(full, old, StringComparison.OrdinalIgnoreCase) || full.StartsWith(old + "/", StringComparison.OrdinalIgnoreCase))
+                return newFolder + full.Substring(old.Length);
+            return path;
+        }
         internal static string IconsFolder => ToolFolder + "/Resources/MenuIcons";
         internal static T Load<T>(string guid, string relativePath) where T : UnityEngine.Object
         {
@@ -61,6 +70,19 @@ namespace ImageGalleryTools
             string result = path;
             for (int i = 2; Directory.Exists(result) || File.Exists(result); i++) result = path + " " + i;
             return result.Replace('\\', '/');
+        }
+        internal static bool IsOutsideAssets(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            try
+            {
+                string full = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                string assets = Path.GetFullPath(Application.dataPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                return !string.Equals(full, assets, StringComparison.OrdinalIgnoreCase) &&
+                    !full.StartsWith(assets + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (ArgumentException) { return false; }
+            catch (NotSupportedException) { return false; }
         }
         internal static string AssetPath(string path)
         {
