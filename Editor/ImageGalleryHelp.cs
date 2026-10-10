@@ -17,7 +17,7 @@ namespace ImageGalleryTools
         internal const string CopyMaterialNote = "Copy My Material: the only change is the image, meaning the main texture (_MainTex), its tiling/offset and the main-texture scrolling/UV effects that would move it. Everything else is copied as-is. Your source material is never changed.";
         internal const string Performance = "Estimates include hidden components. Only an SDK build can verify the final avatar and download size.\n\n" +
             "The (+value) is this gallery's estimated addition to the avatar. Shared textures are counted once. Bounds and enabled/disabled flags are not additive. Only metrics the gallery changes are listed.\n\n" +
-            "To see the actual result after a build, use anatawa12's ActualPerformance (gist.github.com/anatawa12) or the VRChat SDK Builder panel.";
+            "For an actual performance measurement, use something like anatawa12's Actual Performance Window (vpm.anatawa12.com/gists/en/docs/reference/actual-performance-window/).";
         internal const string Quest = "Builds Quest-only materials. Quest support is experimental and untested: many features, such as world drop, don't work on Quest, and no further Quest features are planned.";
         private static readonly Dictionary<string,string> Help = new Dictionary<string,string>
         {
