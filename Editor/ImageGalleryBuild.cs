@@ -18,6 +18,7 @@ namespace ImageGalleryTools
         internal const string MainViewerPath = "MainViewerRoot/MainViewerArmature/Bone1/Bone2/MainViewer/default";
         internal const string PositionPreviewPath = "MainViewerRoot/MainViewerArmature/Bone1/Bone2/this is just to help position and is EditorOnly tag. it will be deleted on build/default";
         internal const string GridViewPath = "GridViewRoot/GridView";
+        internal const string ContactsMenuPath = "Setting/Next Previous Contacts";
 
         private static GameObject BuildCore(string manifestFolder, string instanceName, string generatedRoot, ImageGalleryBuildOptions options)
         {
@@ -44,8 +45,8 @@ namespace ImageGalleryTools
                 if (options.RemovePhysBone)
                     UnityEngine.Object.DestroyImmediate(root.transform.Find("MainViewerRoot/MainViewerArmature/Bone1").GetComponent<VRCPhysBone>());
                 if (options.NoHandConstraint) RemoveHandConstraint(root);
-                var oldControl = root.transform.Find("Setting/Next Previous Contacts");
-                if (oldControl != null) UnityEngine.Object.DestroyImmediate(oldControl.gameObject);
+                var contactsMenu = root.transform.Find(ContactsMenuPath);
+                if (contactsMenu != null && !options.AddSideContacts) UnityEngine.Object.DestroyImmediate(contactsMenu.gameObject);
                 foreach (string path in new[] { ImageGalleryAnimator.LeftBone, ImageGalleryAnimator.RightBone })
                     if (!options.AddSideContacts && root.transform.Find(path) != null) UnityEngine.Object.DestroyImmediate(root.transform.Find(path).gameObject);
                 if (options.AddSideContacts)

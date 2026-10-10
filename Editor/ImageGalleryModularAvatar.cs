@@ -50,9 +50,21 @@ namespace ImageGalleryTools
                 RequireTemplateMenu(root, "Setting/HandConstraint").label = "Hand Constraint";
             }
             if (options.AddSideContacts)
+            {
                 foreach (string parameter in new[] { ImageGalleryAnimator.Next, ImageGalleryAnimator.Prev })
                     prms.parameters.Add(new ParameterConfig { nameOrPrefix = parameter, internalParameter = true,
                         syncType = ParameterSyncType.Bool, localOnly = true, saved = false });
+                // Only the owner evaluates the contacts, so the switch stays local; it is saved so the choice persists.
+                prms.parameters.Add(new ParameterConfig { nameOrPrefix = ImageGalleryAnimator.Contacts, internalParameter = true,
+                    syncType = ParameterSyncType.Bool, localOnly = true, saved = true, defaultValue = 0, hasExplicitDefaultValue = true });
+                if (root.transform.Find(ContactsMenuPath) != null)
+                {
+                    BindTemplateMenuParameter(root, ContactsMenuPath, ImageGalleryAnimator.Contacts);
+                    var contacts = RequireTemplateMenu(root, ContactsMenuPath);
+                    contacts.label = "Disable Next/Previous Contacts";
+                    contacts.isSynced = false; contacts.isSaved = true; contacts.isDefault = false;
+                }
+            }
             var imageLabels = ImageGalleryLabels.Create(entries.Select(e => e.sourceName).ToArray(), options.ImageLabels);
             // NOTE: root MenuItem submenu comes from the prefab itself - not added here.
 

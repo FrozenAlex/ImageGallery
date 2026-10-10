@@ -76,6 +76,7 @@ Generated prefabs are saved in `Step 2. Gen. Prefab`.
 - **Hide Images** hides the viewer without losing the selection. Turn it off to restore the selected image. Changing images while hidden keeps the viewer hidden.
 - **Resize** adjusts the image from 10% to 100%, starting at 33%.
 - **Hand Constraint** crossfades between chest and the authored right-hand position in 0.2 seconds. The authored hand bone proxy and constraint offsets are retained.
+- **Disable Next/Previous Contacts** (when the arrows are added) stops touches from changing the image; the arrows stay visible. It is off by default, local to you, and remembered between sessions.
 - **Settings > Tips** holds reminders: stay still for 1 second after a world drop, otherwise other players see it in a different position; people who load your avatar late won't see the gallery in the same position. The buttons do nothing.
 
 Menu titles in **Settings** (Settings, Hide Images, Hand Constraint, Resize, Grid View, World Drop, Tips) use the editor language selected when you build. Image labels and your menu name are not translated.
@@ -114,7 +115,7 @@ Edit `Resources/Animator/ImageGalleryTemplate.controller` and its clips directly
 
 Static editable layers are **Grid**, **Hide**, **Resize**, and **Constraint to head or chest**. Keep their names and parameters. Grid and Hide use direct state transitions. Hide must honor both index zero and the independent Hidden bool. Resize blends from 10% to 100%; its side-preview scale/position bindings target `Bone3.L.001` and `Bone3.R.001` and are removed when controls are disabled. Keep its default motion as a 1D blend tree driven by `ImageGallery_Resize` (or a fixed clip). Generation samples these editable curves at the initial 33% setting so the scene image, arrows, contact volumes and small gap match animator playback immediately. The shipped arrow gap is about 3% of the slide width and scales with it. The Hand layer keys both `Sources.source0.Weight` and `Sources.source1.Weight` on the VRC Parent Constraint at `MainViewerRoot/WorldPosition` (chest 1/0, hand 0/1); it is removed from the copy when **Do not add hand constraint** is on.
 
-**PhotoIndex** is generator-owned: its per-image material clips and zero-duration, non-self Any State transitions are rebuilt. **Next Previous Controls** is also generator-owned and handles owner-only navigation and release gating. Preserve `ImageGallery_ImageIndex`, `ImageGallery_Hidden`, `ImageGallery_Grid`, `ImageGallery_Resize` and `ImageGallery_Hand`; do not derive these names from filenames.
+**PhotoIndex** is generator-owned: its per-image material clips and zero-duration, non-self Any State transitions are rebuilt. **Next Previous Controls** is also generator-owned and handles owner-only navigation, release gating and the local, saved `ImageGallery_Contacts` switch behind the template's `Setting/Next Previous Contacts` menu item. Preserve `ImageGallery_ImageIndex`, `ImageGallery_Hidden`, `ImageGallery_Grid`, `ImageGallery_Resize` and `ImageGallery_Hand`; do not derive these names from filenames.
 
 The prefab's MA Menu Installer and target menu are preserved. A missing installer is an error. Other dynamic MA components, including the **Tips** submenu, are generated. The updated hand proxy, world-fix setup and constraint offsets remain authored in the prefab.
 

@@ -177,7 +177,9 @@ namespace ImageGalleryTools
                 Check((gallery.transform.Find("GridViewRoot") != null) == (count == 9), "Grid option: " + count);
                 Check((gallery.transform.Find("MainViewerRoot/DefaultPosition").GetComponent<ModularAvatarBoneProxy>() == null) == (count == 9), "Chest proxy option: " + count);
                 var parameters = gallery.GetComponent<ModularAvatarParameters>().parameters;
-                Check(parameters.All(p => p.internalParameter && !p.saved && p.nameOrPrefix.StartsWith("ImageGallery_")), "Independent, unsaved ImageGallery parameters: " + count);
+                // The contacts switch is the only saved one: it is a local preference, not gallery state.
+                Check(parameters.All(p => p.internalParameter && p.nameOrPrefix.StartsWith("ImageGallery_") && (!p.saved || p.nameOrPrefix == ImageGalleryAnimator.Contacts)),
+                    "Independent, unsaved ImageGallery parameters: " + count);
                 var controller = (AnimatorController)gallery.GetComponent<ModularAvatarMergeAnimator>().animator;
                 var visibility = controller.layers.First(l => l.name == "Hide").stateMachine;
                 Check(visibility.defaultState.name == "Hidden", "Animator defaults hidden: " + count);

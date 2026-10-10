@@ -60,7 +60,10 @@ namespace ImageGalleryTools
                     Check(viewerPhysics.ignoreTransforms.Contains(gallery.transform.Find(path)), "PhysBone cannot override animated render branch: " + path);
                 Check(gallery.GetComponents<ModularAvatarMenuInstaller>().Length == 1 && gallery.GetComponent<ModularAvatarMenuInstaller>().installTargetMenu == installerBefore.installTargetMenu && gallery.GetComponent<ModularAvatarMenuInstaller>().menuToAppend == installerBefore.menuToAppend,
                     "Exactly one authored menu installer and unchanged menu target settings");
-                Check(gallery.transform.Find("Setting/Next Previous Contacts") == null, "Obsolete contact menu removed");
+                var contactsMenu = gallery.transform.Find(ImageGalleryGenerator.ContactsMenuPath)?.GetComponent<ModularAvatarMenuItem>();
+                var contactsParameter = gallery.GetComponent<ModularAvatarParameters>().parameters.SingleOrDefault(p => p.nameOrPrefix == ImageGalleryAnimator.Contacts);
+                Check(contactsMenu != null && contactsMenu.Control.parameter.name == ImageGalleryAnimator.Contacts && contactsParameter.nameOrPrefix != null &&
+                    contactsParameter.localOnly && contactsParameter.saved && contactsParameter.defaultValue == 0, "Contacts menu kept, bound to a local saved switch that starts enabled");
                 Check(new[] { ImageGalleryAnimator.LeftRenderer, ImageGalleryAnimator.RightRenderer }.All(p => gallery.transform.Find(p) != null && gallery.transform.Find(p).gameObject.activeSelf),
                     "Arrows stay in the saved prefab and visible for positioning");
                 var tips = gallery.transform.Find("Setting/Tips");
@@ -145,6 +148,8 @@ namespace ImageGalleryTools
                 var ctrl = (AnimatorController)disabled.GetComponent<ModularAvatarMergeAnimator>().animator;
                 Check(ctrl.animationClips.SelectMany(AnimationUtility.GetCurveBindings).All(b => !b.path.StartsWith(ImageGalleryAnimator.LeftBone) && !b.path.StartsWith(ImageGalleryAnimator.RightBone)), "Disabled controls omit static side bindings");
                 Check(disabled.transform.Find("Setting/Tips") == null, "Tips submenu omitted when world drop is understood");
+                Check(disabled.transform.Find(ImageGalleryGenerator.ContactsMenuPath) == null && !disabled.GetComponent<ModularAvatarParameters>().parameters.Any(p => p.nameOrPrefix == ImageGalleryAnimator.Contacts),
+                    "Disabled controls remove the contacts menu");
                 Check(disabled.transform.Find("Setting/HandConstraint") == null && !disabled.GetComponent<ModularAvatarParameters>().parameters.Any(p => p.nameOrPrefix == ImageGalleryAnimator.Hand) &&
                     !ctrl.layers.Any(l => l.name == "Constraint to head or chest") && !ctrl.parameters.Any(p => p.name == ImageGalleryAnimator.Hand), "No hand constraint removes its menu, parameter and layer");
                 var world = disabled.transform.Find("MainViewerRoot/WorldPosition").GetComponent<VRCParentConstraint>();
@@ -283,6 +288,12 @@ namespace ImageGalleryTools
                 playable.SetBool(ImageGalleryAnimator.Next, false); Tick(); playable.SetBool("IsLocal", false); Tick();
                 playable.SetBool(ImageGalleryAnimator.Next, true); Tick();
                 Check(playable.GetInteger(ImageGalleryAnimator.Index) == count, "Remote animator does not process navigation");
+                playable.SetBool(ImageGalleryAnimator.Next, false); playable.SetBool("IsLocal", true); playable.SetBool(ImageGalleryAnimator.Contacts, true); Tick();
+                playable.SetBool(ImageGalleryAnimator.Next, true); Tick();
+                Check(playable.GetInteger(ImageGalleryAnimator.Index) == count, "Disabled contacts ignore touches");
+                playable.SetBool(ImageGalleryAnimator.Next, false); playable.SetBool(ImageGalleryAnimator.Contacts, false); Tick();
+                playable.SetBool(ImageGalleryAnimator.Next, true); Tick();
+                Check(playable.GetInteger(ImageGalleryAnimator.Index) == 1, "Re-enabled contacts navigate again");
             }
             finally { graph.Destroy(); UnityEngine.Object.DestroyImmediate(animator); }
         }

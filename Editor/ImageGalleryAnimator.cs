@@ -22,7 +22,7 @@ namespace ImageGalleryTools
         internal const string RightRenderer = RightControl + "/Triangle/default";
         internal const string Index = "ImageGallery_ImageIndex", Hidden = "ImageGallery_Hidden", Grid = "ImageGallery_Grid";
         internal const string Hand = "ImageGallery_Hand", Resize = "ImageGallery_Resize";
-        internal const string Next = "ImageGallery_Next", Prev = "ImageGallery_Prev";
+        internal const string Next = "ImageGallery_Next", Prev = "ImageGallery_Prev", Contacts = "ImageGallery_Contacts";
         internal static string TemplatePath => ImageGalleryAssets.ToolFolder + "/Resources/Animator/ImageGalleryTemplate.controller";
         internal static void ValidateTemplate(GameObject prefab, ImageGalleryBuildOptions options)
         {
@@ -129,6 +129,8 @@ namespace ImageGalleryTools
         {
             ctrl.AddParameter(Next, AnimatorControllerParameterType.Bool);
             ctrl.AddParameter(Prev, AnimatorControllerParameterType.Bool);
+            // True when the owner turned the arrow contacts off from the Settings menu.
+            ctrl.AddParameter(Contacts, AnimatorControllerParameterType.Bool);
             if (count <= 1) return;
             if (!ctrl.parameters.Any(p => p.name == "IsLocal")) ctrl.AddParameter("IsLocal", AnimatorControllerParameterType.Bool);
             ctrl.AddLayer("Next Previous Controls");
@@ -142,9 +144,11 @@ namespace ImageGalleryTools
             arm.AddCondition(AnimatorConditionMode.If, 0, "IsLocal");
             arm.AddCondition(AnimatorConditionMode.Greater, 0, Index);
             arm.AddCondition(AnimatorConditionMode.IfNot, 0, Hidden);
+            arm.AddCondition(AnimatorConditionMode.IfNot, 0, Contacts);
             var both = Transition(ready, wait, Next, AnimatorConditionMode.If);
             both.AddCondition(AnimatorConditionMode.If, 0, Prev);
             Transition(ready, wait, Hidden, AnimatorConditionMode.If);
+            Transition(ready, wait, Contacts, AnimatorConditionMode.If);
             Transition(ready, wait, Index, AnimatorConditionMode.Equals, 0);
             Transition(ready, wait, "IsLocal", AnimatorConditionMode.IfNot);
             void Step(string label, string input, string opposite, AnimatorConditionMode range, int boundary, VRC_AvatarParameterDriver.ChangeType operation, float value, int row)
