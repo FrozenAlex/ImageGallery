@@ -41,7 +41,7 @@ namespace ImageGalleryTools
             var observed = new HashSet<string>();
             ImageGalleryHelp.ObserveToggle = (label, row, field, tooltip) =>
             {
-                if (Math.Abs(row.xMax - field.xMax) > .1f || field.width > 20 || string.IsNullOrEmpty(tooltip))
+                if (Math.Abs(row.x - field.x) > .1f || field.width > 20 || string.IsNullOrEmpty(tooltip))
                     errors.Add("Checkbox alignment/tooltip: " + label);
                 observed.Add(label);
             };
@@ -54,6 +54,7 @@ namespace ImageGalleryTools
                 typeof(ImageGalleryBuildPanel).GetField("nextEstimate", flags).SetValue(buildPanel, double.PositiveInfinity);
                 buildPanel.Completed = true;
                 typeof(ImageGalleryBuildPanel).GetField("optional", flags).SetValue(buildPanel, true);
+                typeof(ImageGalleryBuildPanel).GetField("performance", flags).SetValue(buildPanel, true);
                 typeof(ImageGalleryBuildPanel).GetField("target", flags).SetValue(buildPanel, ImageGalleryTarget.Quest);
                 var atlasPanel = (ImageGalleryAtlasPanel)typeof(ImageGalleryWindow).GetField("atlas", flags).GetValue(window);
                 typeof(ImageGalleryAtlasPanel).GetField("advanced", flags).SetValue(atlasPanel, true);

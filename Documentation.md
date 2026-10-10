@@ -39,18 +39,18 @@ The grid preview shows the last atlas with your actual images in its cells; gray
 
 Defaults are 2048 pixels, four images per atlas, subfolders included, and sorting by **Date modified**, oldest first. **Advanced Settings** includes sorting, subfolders, background, white-border removal, and compression. Transparent backgrounds need transparent PC materials, which can have sorting issues and overdraw.
 
-The image count updates after scanning. More than 255 images blocks generation; reduce the selection or split the folder. The **PC performance estimate** covers atlas textures only. All images share the viewer's single material slot; selecting an image swaps what is shown in it. In Step 2, the next/previous arrows add 2 slots and Grid View adds 1 per atlas. Step 2 includes the gallery's components and materials.
+The image count and the images' total file size update after scanning. More than 255 images blocks generation; reduce the selection or split the folder. The **PC performance estimate** covers atlas textures only. All images share the viewer's single material slot; selecting an image swaps what is shown in it. In Step 2, the next/previous arrows add 2 slots and Grid View adds 1 per atlas. Step 2 includes the gallery's components and materials.
 
 Exports go into `Step 1. Gen. Atlas`. You can edit the suggested folder name. Repeated builds create separate folders. A completed export is selected in Step 2.
 
 ## Step 2. Pack atlas on your avatar
 
-Click an atlas set, then click **Build ImageGallery**. Each tile shows a preview, the image count, the layout (for example 4 × 4 per atlas), the atlas size and the date. Each gallery supports up to **255 images**. **Use another atlas folder…** selects a different manifest.
+Click an atlas set, then click **Build ImageGallery**. The button stays at the bottom of the window, so you don't need to scroll to it. Each tile shows a preview, the image count, the layout (for example 4 × 4 per atlas), the atlas size and the date. Each gallery supports up to **255 images**. **Use another atlas folder…** selects a different manifest.
 
 - **Avatar selected:** the gallery is attached to it. Selecting a prefab asset creates an avatar instance in the scene.
 - **Avatar left empty:** a dialog names the new gallery. Drag it from the Hierarchy onto your avatar's root GameObject.
 
-Use the visible first-image preview and arrows to position the gallery. The image preview is removed when you build the avatar; the actual viewer and arrows start hidden in-game. Scene placement supports Undo. If the position looks wrong after testing in Gesture Manager, move **DefaultPosition** (chest position) and **RightHandPosition** under `<gallery>/MainViewerRoot`.
+Use the visible first-image preview and arrows to position the gallery. The image preview (`this is just an EditorOnly tag preview…/move DefaultPosition and RightHandPosition`) is removed when you build the avatar; the actual viewer and arrows start hidden in-game. Scene placement supports Undo. If the position looks wrong after testing in Gesture Manager, move **DefaultPosition** (chest position) and **RightHandPosition** under `<gallery>/MainViewerRoot`.
 
 **Add next/previous control buttons** is enabled by default. The right arrow advances and the left goes back, wrapping at either end. Each touch requires release before another step. Touching both arrows does nothing until both are released. A one-image gallery stays on that image. Arrows and receivers disappear when the viewer is hidden or no image is selected.
 
@@ -65,8 +65,11 @@ Contacts are evaluated locally on the owner while allowing self/other contacts w
 - **Do not armature link/bone proxy to chest:** disables the automatic chest attachment. You'll need to arrange the gallery's attachment and position yourself.
 - **Do not add hand constraint:** removes the **Hand Constraint** menu toggle, its parameter and animator layer, and the right-hand bone proxy. The viewer stays at its chest position.
 - **Remove PhysBone:** off by default. Removes only the PhysBone component on `MainViewerRoot/MainViewerArmature/Bone1`.
-- **Quest:** builds Quest-only materials. See *Materials and platforms*.
-- **I understand how world drop and syncing works:** off by default. When on, the **Tips** submenu is not added.
+- **I understand how world drop and syncing works:** off by default. When on, the **Syncing Tips** submenu is removed.
+
+**Estimated performance** is collapsed by default; its header shows the overall rank. Expand it for every metric. See *Estimated performance and Android verification*.
+
+**Quest**, below the estimate, builds Quest-only materials. See *Materials and platforms*.
 
 Generated prefabs are saved in `Step 2. Gen. Prefab`.
 
@@ -77,9 +80,10 @@ Generated prefabs are saved in `Step 2. Gen. Prefab`.
 - **Resize** adjusts the image from 10% to 100%, starting at 33%.
 - **Hand Constraint** crossfades between chest and the authored right-hand position in 0.2 seconds. The authored hand bone proxy and constraint offsets are retained.
 - **Disable Next/Previous Contacts** (when the arrows are added) stops touches from changing the image; the arrows stay visible. It is off by default, local to you, and remembered between sessions.
-- **Settings > Tips** holds reminders: stay still for 1 second after a world drop, otherwise other players see it in a different position; people who load your avatar late won't see the gallery in the same position. The buttons do nothing.
+- **World Drop** and **Grid World Drop** start off every time the avatar loads and are never remembered between sessions.
+- **Settings > Syncing Tips** holds reminders: after a world drop, stay still for about 1 second, or other players may see it in a different position; players who load your avatar late may see it in a different position, so world drop again to sync it for them. It also shows the credits. The buttons do nothing.
 
-Menu titles in **Settings** (Settings, Hide Images, Hand Constraint, Resize, Grid View, World Drop, Tips) use the editor language selected when you build. Image labels and your menu name are not translated.
+Menu titles in **Settings** (Settings, Hide Images, Hand Constraint, Resize, Grid View, World Drop, Syncing Tips and its reminders) use the editor language selected when you build. Image labels and your menu name are not translated.
 
 You can add multiple galleries to one avatar; their controls work independently.
 
@@ -117,8 +121,8 @@ Static editable layers are **Grid**, **Hide**, **Resize**, and **Constraint to h
 
 **PhotoIndex** is generator-owned: its per-image material clips and zero-duration, non-self Any State transitions are rebuilt. **Next Previous Controls** is also generator-owned and handles owner-only navigation, release gating and the local, saved `ImageGallery_Contacts` switch behind the template's `Setting/Next Previous Contacts` menu item. Preserve `ImageGallery_ImageIndex`, `ImageGallery_Hidden`, `ImageGallery_Grid`, `ImageGallery_Resize` and `ImageGallery_Hand`; do not derive these names from filenames.
 
-The prefab's MA Menu Installer and target menu are preserved. A missing installer is an error. Other dynamic MA components, including the **Tips** submenu, are generated. The updated hand proxy, world-fix setup and constraint offsets remain authored in the prefab.
+The prefab's MA Menu Installer and target menu are preserved. A missing installer is an error. Other dynamic MA components are generated. The **Syncing Tips** submenu is authored in the prefab: generation translates its labels (the text after the last rich-text tag) and removes it when **I understand how world drop and syncing works** is on. The updated hand proxy, world-fix setup and constraint offsets remain authored in the prefab, but generation always makes the World Drop toggles unsaved and off by default.
 
 ## Language
 
-Use the language selector at the top of the window. English, Japanese, Russian, Korean, Simplified Chinese, and Traditional Chinese are supported. The same language is used for the avatar's Settings menu titles and Tips when you build.
+Use the language selector at the top of the window. English, Japanese, Russian, Korean, Simplified Chinese, and Traditional Chinese are supported. The same language is used for the avatar's Settings menu titles and Syncing Tips when you build.

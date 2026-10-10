@@ -54,6 +54,7 @@ UI strings are English keys passed through `ImageGalleryLocalization.T("...")` o
 - Animator template `Resources/Animator/ImageGalleryTemplate.controller` is user-editable. Generation **deep-copies** it and must never modify the template. Layers `Grid`, `Hide`, `Resize` and `Constraint to head or chest` are authored. `PhotoIndex` and `Next Previous Controls` are generator-owned and rebuilt.
 - Parameter names `ImageGallery_ImageIndex`, `ImageGallery_Hidden`, `ImageGallery_Grid`, `ImageGallery_Resize` and `ImageGallery_Hand` are a fixed contract. Never derive parameter names from filenames or menu labels.
 - The prefab's MA Menu Installer is preserved (a missing installer is an error). Other MA components are generated.
+- `Setting/Syncing Tips` is authored in the prefab. The generator only translates its labels and removes it when `HideTips` is set. The World Drop items (`Setting/MainViewerWorldFix`, `Setting/GridViewWorldFix`) are always forced to unsaved and default-off.
 - Copy Material must never modify or unlock the source material.
 - PC and Quest builds (the UI is a single Quest tickbox; `ImageGalleryTarget.Both` remains only for older galleries) create new assets and must not alter earlier galleries or atlas manifests.
 - Performance estimates must never leave temporary objects in the scene; destroy every instance in `finally`.

@@ -329,7 +329,7 @@ namespace ImageGalleryTools
                     gallery.transform.SetParent(avatar.transform, false);
                 }
                 nadena.dev.ndmf.AvatarProcessor.ProcessAvatar(avatar);
-                Check(!avatar.GetComponentsInChildren<Transform>(true).Any(t => t.name == "this is just to help position and is EditorOnly tag. it will be deleted on build"),
+                Check(!avatar.GetComponentsInChildren<Transform>(true).Any(t => t.name == ImageGalleryGenerator.PositionPreviewHelper),
                     "Avatar build strips positioning previews");
                 var descriptor = avatar.GetComponent<VRCAvatarDescriptor>();
                 var parameters = descriptor.expressionParameters.parameters.Where(p => p.name.Contains("ImageGallery_ImageIndex")).ToArray();

@@ -27,7 +27,7 @@ namespace ImageGalleryTools
             Add("Very Poor", "非常に悪い", "Очень плохо", "매우 나쁨", "非常差", "非常差");
             Add("Verify Android avatar", "Androidアバターを検証", "Проверить аватар Android", "Android 아바타 검증", "验证 Android 化身", "驗證 Android 虛擬人偶");
             Add("Verifying…", "検証中…", "Проверка…", "검증 중…", "正在验证…", "正在驗證…");
-            Add("Images found: {0}", "見つかった画像: {0}", "Найдено изображений: {0}", "찾은 이미지: {0}", "找到图片：{0}", "找到圖片：{0}");
+            Add("Images found: {0} · {1}", "見つかった画像: {0} · {1}", "Найдено изображений: {0} · {1}", "찾은 이미지: {0} · {1}", "找到图片：{0} · {1}", "找到圖片：{0} · {1}");
             Add("Select the folder containing your images", "画像が入ったフォルダーを選択", "Выберите папку с изображениями", "이미지가 있는 폴더 선택", "选择包含图片的文件夹", "選擇包含圖片的資料夾");
             Add("Select a folder inside Assets for a new atlas export", "新しいアトラスの保存先をAssets内から選択", "Выберите папку внутри Assets для нового атласа", "새 아틀라스를 저장할 Assets 내부 폴더 선택", "在 Assets 中选择新图集的输出文件夹", "在 Assets 中選擇新圖集的輸出資料夾");
             Add("Select a generated atlas folder containing manifest.json", "manifest.jsonを含む生成済みアトラスフォルダーを選択", "Выберите папку атласов с manifest.json", "manifest.json이 있는 생성된 아틀라스 폴더 선택", "选择包含 manifest.json 的已生成图集文件夹", "選擇包含 manifest.json 的已建立圖集資料夾");
@@ -138,7 +138,7 @@ namespace ImageGalleryTools
             Add("{0} images", "画像{0}枚", "{0} изображений", "이미지 {0}장", "{0} 张图片", "{0} 張圖片");
             Add("{0} atlases · {1} px", "アトラス{0}枚 · {1} px", "{0} атласов · {1} px", "아틀라스 {0}개 · {1} px", "{0} 个图集 · {1} px", "{0} 個圖集 · {1} px");
             Add("More Optional Settings", "その他のオプション設定", "Дополнительные необязательные настройки", "추가 선택 설정", "更多可选设置", "更多選用設定");
-            Add("Image menu labels, menu name, material, Grid View, attachment, physics, Quest and the Tips menu.", "画像メニュー名、メニュー名、マテリアル、グリッド表示、取り付け、物理、Quest、Tipsメニューを設定します。", "Названия изображений, имя меню, материал, сетка, крепление, физика, Quest и меню советов.", "이미지 메뉴 이름, 메뉴 이름, 머티리얼, 격자 보기, 부착, 물리, Quest 및 팁 메뉴를 설정합니다.", "图片菜单名称、菜单名称、材质、网格视图、附着、物理、Quest 和提示菜单。", "圖片選單名稱、選單名稱、材質、網格檢視、附著、物理、Quest 和提示選單。");
+            Add("Image menu labels, menu name, material, Grid View, attachment, physics and the Syncing Tips menu.", "画像メニュー名、メニュー名、マテリアル、グリッド表示、取り付け、物理、同期のヒントメニューを設定します。", "Названия изображений, имя меню, материал, сетка, крепление, физика и меню советов по синхронизации.", "이미지 메뉴 이름, 메뉴 이름, 머티리얼, 격자 보기, 부착, 물리 및 동기화 팁 메뉴를 설정합니다.", "图片菜单名称、菜单名称、材质、网格视图、附着、物理和同步提示菜单。", "圖片選單名稱、選單名稱、材質、網格檢視、附著、物理和同步提示選單。");
             Add("Material / shader of viewer", "ビューアーのマテリアル／シェーダー", "Материал / шейдер просмотра", "뷰어 머티리얼 / 셰이더", "查看器材质 / 着色器", "檢視器材質 / 著色器");
             Add("Chooses the PC material appearance. Automatic prefers lilToon when installed; Quest always uses opaque Mobile Toon Lit. Transparent atlas backgrounds use transparent materials, which can have sorting issues and overdraw.", "PC用の見た目を選択します。自動は導入済みのlilToonを優先します。Questは常に不透明のMobile Toon Litです。透明背景のアトラスは透明マテリアルを使い、描画順の問題や重ね描きの負荷が出ることがあります。", "Выбирает материал PC. Автоматический режим предпочитает установленный lilToon; Quest всегда использует непрозрачный Mobile Toon Lit. Прозрачный фон атласа требует прозрачных материалов, которые могут давать проблемы порядка отрисовки и overdraw.", "PC 머티리얼을 선택합니다. 자동은 설치된 lilToon을 우선하며 Quest는 항상 불투명 Mobile Toon Lit를 사용합니다. 투명 배경 아틀라스는 투명 머티리얼을 사용하며 정렬 문제와 오버드로가 생길 수 있습니다.", "选择 PC 材质外观。自动模式优先使用已安装的 lilToon；Quest 始终使用不透明 Mobile Toon Lit。透明背景图集使用透明材质，可能出现渲染顺序问题和重复绘制开销。", "選擇 PC 材質外觀。自動模式優先使用已安裝的 lilToon；Quest 一律使用不透明 Mobile Toon Lit。透明背景圖集使用透明材質，可能出現繪製順序問題和重複繪製負載。");
             Add("Copy My Material (experiment)", "自分のマテリアルをコピー（実験的）", "Копировать мой материал (эксперимент)", "내 머티리얼 복사 (실험)", "复制我的材质（实验）", "複製我的材質（實驗）");
@@ -166,7 +166,7 @@ namespace ImageGalleryTools
             Add("Turn black filler background white", "黒い余白を白にする", "Сделать чёрный фон-заполнитель белым", "검은 여백 배경을 흰색으로", "将黑色填充背景改为白色", "將黑色填充背景改為白色");
             Add("Quest materials are opaque, so transparent atlas areas are filled with black. This fills them with white instead.", "Questのマテリアルは不透明なので、アトラスの透明部分は黒で埋められます。これをオンにすると白で埋めます。", "Материалы Quest непрозрачны, поэтому прозрачные области атласа заполняются чёрным. Эта опция заполняет их белым.", "Quest 머티리얼은 불투명하므로 아틀라스의 투명 영역이 검정으로 채워집니다. 이 옵션은 흰색으로 채웁니다.", "Quest 材质不透明，因此图集的透明区域会填充为黑色。启用后改为填充白色。", "Quest 材質不透明，因此圖集的透明區域會填充為黑色。啟用後改為填充白色。");
             Add("I understand how world drop and syncing works", "ワールドドロップと同期の仕組みを理解しています", "Я понимаю, как работают фиксация в мире и синхронизация", "월드 드롭과 동기화 방식을 이해했습니다", "我了解世界放置和同步的工作方式", "我了解世界放置和同步的運作方式");
-            Add("Removes the Tips submenu from Settings. Leave this off to keep the in-game reminders about world drop and late joiners.", "SettingsからTipsサブメニューを削除します。ワールドドロップや途中参加者についてのゲーム内の注意を残す場合はオフのままにしてください。", "Удаляет подменю советов из Settings. Оставьте выключенным, чтобы сохранить подсказки в игре о фиксации в мире и поздно подключившихся игроках.", "Settings에서 팁 하위 메뉴를 제거합니다. 월드 드롭과 늦게 들어온 플레이어에 대한 게임 내 안내를 유지하려면 꺼 두세요.", "从 Settings 中移除提示子菜单。保持关闭可保留游戏内关于世界放置和后加入玩家的提醒。", "從 Settings 中移除提示子選單。保持關閉可保留遊戲內關於世界放置和後加入玩家的提醒。");
+            Add("Removes the Syncing Tips submenu from Settings. Leave this off to keep the in-menu reminders about world drop and late joiners.", "Settingsから「同期のヒント」サブメニューを削除します。ワールドドロップや途中参加者についてのメニュー内の注意を残す場合はオフのままにしてください。", "Удаляет подменю «Советы по синхронизации» из Settings. Оставьте выключенным, чтобы сохранить в меню подсказки о фиксации в мире и поздно подключившихся игроках.", "Settings에서 동기화 팁 하위 메뉴를 제거합니다. 월드 드롭과 늦게 들어온 플레이어에 대한 메뉴 안의 안내를 유지하려면 꺼 두세요.", "从 Settings 中移除同步提示子菜单。保持关闭可在菜单中保留关于世界放置和后加入玩家的提醒。", "從 Settings 中移除同步提示子選單。保持關閉可在選單中保留關於世界放置和後加入玩家的提醒。");
             Add(ImageGalleryHelp.Performance,
                 "非表示コンポーネントも推定に含みます。最終アバターとダウンロードサイズはSDKビルドでのみ検証できます。\n\n（+値）はこのギャラリーによる推定増加分です。共有テクスチャは1回だけ数えます。バウンズと有効／無効の項目は加算されません。ギャラリーが変える項目だけを表示します。\n\n実際のパフォーマンスを測るには、anatawa12のActual Performance Window（vpm.anatawa12.com/gists/en/docs/reference/actual-performance-window/）などを使ってください。",
                 "Оценка включает скрытые компоненты. Только сборка SDK проверяет итоговый аватар и размер загрузки.\n\n(+значение) — предполагаемый вклад этой галереи в аватар. Общие текстуры учитываются один раз. Габариты и флаги включения не суммируются. Показаны только показатели, которые меняет галерея.\n\nДля измерения фактической производительности используйте, например, Actual Performance Window от anatawa12 (vpm.anatawa12.com/gists/en/docs/reference/actual-performance-window/).",
@@ -205,10 +205,22 @@ namespace ImageGalleryTools
             Add("Resize", "サイズ変更", "Размер", "크기 조절", "调整大小", "調整大小");
             Add("World Drop", "ワールドに置く", "Оставить в мире", "월드에 두기", "放置到世界", "放置到世界");
             Add("Grid World Drop", "グリッドをワールドに置く", "Оставить сетку в мире", "격자를 월드에 두기", "将网格放置到世界", "將網格放置到世界");
-            Add("Tips", "ヒント", "Советы", "팁", "提示", "提示");
             Add("Disable Next/Previous Contacts", "次へ／前へのタッチを無効化", "Отключить касания «вперёд / назад»", "다음/이전 터치 끄기", "禁用上一张/下一张触碰", "停用上一張/下一張觸碰");
-            Add(ImageGalleryGenerator.Tips[0], "ワールドドロップの後は1秒間じっとしてください。そうしないと他のプレイヤーには違う位置に見えます。", "После фиксации в мире постойте неподвижно 1 секунду, иначе другие игроки увидят её в другом месте.", "월드 드롭 후 1초 동안 움직이지 마세요. 그렇지 않으면 다른 플레이어에게는 다른 위치에 보입니다.", "放置到世界后请保持静止 1 秒，否则其他玩家会看到它在不同的位置。", "放置到世界後請保持靜止 1 秒，否則其他玩家會看到它在不同的位置。");
-            Add(ImageGalleryGenerator.Tips[1], "後からアバターを読み込んだ人には、ImageGalleryが同じ位置に見えません。", "Те, кто загрузит ваш аватар позже, не увидят ImageGallery в том же месте.", "아바타를 늦게 불러온 사람에게는 ImageGallery가 같은 위치에 보이지 않습니다.", "较晚加载你化身的人看到的 ImageGallery 位置不会相同。", "較晚載入你虛擬人偶的人看到的 ImageGallery 位置不會相同。");
+            // Syncing Tips: authored in the template; only the text after each rich-text prefix is translated.
+            Add("Syncing Tips", "同期のヒント", "Советы по синхронизации", "동기화 팁", "同步提示", "同步提示");
+            Add("After using world drop, stay still for about 1 second. If you move right away, the object may end up in a different position for other players.",
+                "ワールドドロップの後は約1秒間じっとしてください。すぐに動くと、他のプレイヤーには違う位置に見えることがあります。",
+                "После фиксации в мире постойте неподвижно около 1 секунды. Если сразу двинуться, другие игроки могут увидеть объект в другом месте.",
+                "월드 드롭 후 약 1초 동안 움직이지 마세요. 바로 움직이면 다른 플레이어에게는 다른 위치에 보일 수 있습니다.",
+                "放置到世界后请保持静止约 1 秒。如果立即移动，其他玩家看到的位置可能会不同。",
+                "放置到世界後請保持靜止約 1 秒。如果立即移動，其他玩家看到的位置可能會不同。");
+            Add("Players who load your avatar late may see the ImageGallery in a different position. If that happens, world drop again so it syncs for them.",
+                "後からアバターを読み込んだプレイヤーには、ImageGalleryが違う位置に見えることがあります。その場合はもう一度ワールドドロップすると同期されます。",
+                "Игроки, которые загрузят ваш аватар позже, могут увидеть ImageGallery в другом месте. В этом случае зафиксируйте её в мире ещё раз, чтобы она синхронизировалась.",
+                "아바타를 늦게 불러온 플레이어에게는 ImageGallery가 다른 위치에 보일 수 있습니다. 그럴 때는 다시 월드 드롭하면 동기화됩니다.",
+                "较晚加载你化身的玩家可能会看到 ImageGallery 在不同的位置。遇到这种情况时，再放置到世界一次即可同步。",
+                "較晚載入你虛擬人偶的玩家可能會看到 ImageGallery 在不同的位置。遇到這種情況時，再放置到世界一次即可同步。");
+            Add("Made by jwwwun and frozenalex", "制作: jwwwun、frozenalex", "Авторы: jwwwun и frozenalex", "제작: jwwwun, frozenalex", "制作：jwwwun、frozenalex", "製作：jwwwun、frozenalex");
         }
     }
 }

@@ -48,11 +48,11 @@ namespace ImageGalleryTools
             { "Do not add hand constraint", "Removes the Hand Constraint menu toggle and the right-hand bone proxy on MainViewerRoot/RightHandPosition. The viewer always stays at its chest position." },
             { "Remove PhysBone", "Removes the PhysBone on MainViewerRoot/MainViewerArmature/Bone1, reducing physics cost. The viewer no longer swings or responds to PhysBone grabbing." },
             { "Image menu labels", "Filenames omit extensions and shorten long or duplicate labels without changing parameters. Numbers show the image order instead." },
-            { "More Optional Settings", "Image menu labels, menu name, material, Grid View, attachment, physics, Quest and the Tips menu." },
+            { "More Optional Settings", "Image menu labels, menu name, material, Grid View, attachment, physics and the Syncing Tips menu." },
             { "Quest", Quest },
             { "Android atlas maximum", "Caps the generated Android atlas resolution. Smaller textures reduce memory and download size; PC textures are unchanged." },
             { "Turn black filler background white", "Quest materials are opaque, so transparent atlas areas are filled with black. This fills them with white instead." },
-            { "I understand how world drop and syncing works", "Removes the Tips submenu from Settings. Leave this off to keep the in-game reminders about world drop and late joiners." },
+            { "I understand how world drop and syncing works", "Removes the Syncing Tips submenu from Settings. Leave this off to keep the in-menu reminders about world drop and late joiners." },
             { "Estimated performance", Performance },
             { "Cost details", "Shows atlas sizes, optional feature costs, material assets, shader passes and synchronized parameter bits." },
             { "Build ImageGallery", "Creates a new gallery prefab and attaches it to the selected avatar. Existing galleries are preserved." },
@@ -79,17 +79,14 @@ namespace ImageGalleryTools
         internal static bool Toggle(string label, bool value)
         {
             var content = C(label);
-            var rect = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight);
-            var field = new Rect(rect.xMax - 18, rect.y, 18, rect.height);
-            var text = new Rect(rect.x, rect.y, rect.width - 24, rect.height);
+            // Box first, then the clickable label, as in standard checkbox layouts.
+            var rect = EditorGUI.IndentedRect(EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight));
+            var field = new Rect(rect.x, rect.y, 18, rect.height);
             if (Event.current.type == EventType.Repaint) ObserveToggle?.Invoke(label, rect, field, content.tooltip);
-            EditorGUI.LabelField(text, content);
-            if (GUI.enabled && Event.current.type == EventType.MouseDown && Event.current.button == 0 && text.Contains(Event.current.mousePosition))
-            { value = !value; GUI.changed = true; Event.current.Use(); }
-            // EditorGUI.Toggle indents its own rect, which pushes the box past the right edge inside indented sections.
+            // The rect is already indented; ToggleLeft would indent it a second time.
             int indent = EditorGUI.indentLevel;
             EditorGUI.indentLevel = 0;
-            try { return EditorGUI.Toggle(field, new GUIContent("", content.tooltip), value); }
+            try { return EditorGUI.ToggleLeft(rect, content, value); }
             finally { EditorGUI.indentLevel = indent; }
         }
     }

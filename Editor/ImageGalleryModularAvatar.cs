@@ -92,6 +92,14 @@ namespace ImageGalleryTools
                     if (item != null) UnityEngine.Object.DestroyImmediate(item.gameObject);
                 }
             }
+            // A remembered world drop would come back at a stale world position after reloading, so drops always start off.
+            foreach (string path in new[] { "Setting/MainViewerWorldFix", "Setting/GridViewWorldFix" })
+            {
+                var drop = root.transform.Find(path)?.GetComponent<ModularAvatarMenuItem>();
+                if (drop == null) continue;
+                drop.isSaved = false; drop.isDefault = false;
+                EditorUtility.SetDirty(drop);
+            }
             // --- helper: full-atlas thumbnail for page icons ---
             Texture2D GetAtlasIcon(int atlasIndex)
             {

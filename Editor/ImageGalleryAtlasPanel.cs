@@ -44,6 +44,7 @@ namespace ImageGalleryTools
         private string countedFolder;
         private bool countedSubfolders;
         private int imageCount, countVersion;
+        private long imageBytes;
         private bool countingImages, hasImageCount;
         private string countError;
         private double nextFolderScan;
@@ -153,20 +154,27 @@ namespace ImageGalleryTools
             countedSubfolders = recursive; countedSort = order; countedDescending = reverse;
             int version = ++countVersion;
             countingImages = true;
-            if (changed) { imageCount = 0; countError = null; hasImageCount = false; foundImages = Array.Empty<string>(); }
+            if (changed) { imageCount = 0; imageBytes = 0; countError = null; hasImageCount = false; foundImages = Array.Empty<string>(); }
             try
             {
                 // Use the build order, so the preview shows the images that will actually land in the last atlas.
-                var files = await Task.Run(() => Directory.Exists(folder) ? ImageGalleryAtlasBuilder.FindImages(folder, order, reverse, recursive) : null);
+                var scan = await Task.Run(() =>
+                {
+                    var found = Directory.Exists(folder) ? ImageGalleryAtlasBuilder.FindImages(folder, order, reverse, recursive) : null;
+                    // A file removed mid-scan counts as empty rather than failing the whole count.
+                    long bytes = found?.Sum(f => { try { return new FileInfo(f).Length; } catch (IOException) { return 0L; } }) ?? 0;
+                    return (found, bytes);
+                });
                 if (closed || version != countVersion) return;
+                var files = scan.found;
                 foundImages = files ?? Array.Empty<string>();
-                imageCount = foundImages.Length;
+                imageCount = foundImages.Length; imageBytes = scan.bytes;
                 countError = files == null ? "Choose an existing image folder to see estimates." : null;
             }
             catch (Exception)
             {
                 if (closed || version != countVersion) return;
-                imageCount = 0; foundImages = Array.Empty<string>();
+                imageCount = 0; imageBytes = 0; foundImages = Array.Empty<string>();
                 countError = "Could not read the image folder for estimation.";
             }
             finally
@@ -235,7 +243,7 @@ namespace ImageGalleryTools
             {
                 EditorGUI.BeginChangeCheck();
                 DrawFolder("Image folder", ref inputFolder, false);
-                if (hasImageCount) EditorGUILayout.LabelField(ImageGalleryLocalization.F("Images found: {0}", imageCount));
+                if (hasImageCount) EditorGUILayout.LabelField(ImageGalleryLocalization.F("Images found: {0} · {1}", imageCount, ImageGalleryAtlasEstimate.Bytes(imageBytes)));
                 if (hasImageCount && imageCount > 255) EditorGUILayout.HelpBox(ImageGalleryLocalization.T("A gallery supports up to 255 images. Split these images into smaller atlas sets."), MessageType.Warning);
                 DrawFolder("New atlas folder", ref outputFolder, true);
                 if (ImageGalleryAssets.IsOutsideAssets(outputFolder)) EditorGUILayout.HelpBox(ImageGalleryLocalization.T("Generated atlas output must be inside this Unity project's Assets folder."), MessageType.Warning);

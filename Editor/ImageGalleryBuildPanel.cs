@@ -25,10 +25,11 @@ namespace ImageGalleryTools
         internal const string AddedMessage = "Step 2 done. Added to {0}. Prefab: {1}." + Reposition, AddMessage = "Step 2 done. Add {0} to your avatar. Prefab: {1}." + Reposition;
         internal const string CreatedMessage = "In the Hierarchy, drag and drop \"{0}\" onto your avatar's root GameObject.\n\nIf the position looks wrong after testing in Gesture Manager, move \"DefaultPosition\" (chest position) and \"RightHandPosition\" in {0}/MainViewerRoot.";
         private static readonly string[] ShaderLabels = { "Automatic", "Unlit", "lilToon", "Poiyomi Toon", "Copy My Material (experiment)", ImageGalleryMaterials.MobileShader };
-        private Vector2 scroll, performanceScroll;
+        private Vector2 scroll;
         private string error, estimateError, estimateKey;
         private ImageGalleryText completion;
         private bool details;
+        [SerializeField] private bool performance;
         private double nextEstimate;
         private ImageGalleryPerformance report;
         private ImageGalleryVerification verification = new ImageGalleryVerification();
@@ -157,11 +158,15 @@ namespace ImageGalleryTools
                 avatar = (GameObject)EditorGUILayout.ObjectField(ImageGalleryHelp.C("Avatar (optional)"), avatar, typeof(GameObject), true);
                 addControls = ImageGalleryHelp.Toggle("Add next/previous control buttons", addControls);
                 optional = EditorGUILayout.Foldout(optional, ImageGalleryHelp.C("More Optional Settings"), true);
-                if (optional) DrawOptionalSettings();
+                if (optional) WideLabels(DrawOptionalFields);
             }
             EditorGUI.EndChangeCheck();
-            if (beforeOptions != JsonUtility.ToJson(Options()) + selectedFolder + (avatar != null ? avatar.GetInstanceID() : 0)) { Completed = false; estimateKey = null; nextEstimate = 0; verification.Invalidate(); }
             DrawPerformance();
+            // Quest changes the performance thresholds, so it sits right below the estimate.
+            using (new EditorGUI.DisabledScope(verification.Busy)) WideLabels(DrawQuest);
+            EditorGUILayout.EndScrollView();
+            if (beforeOptions != JsonUtility.ToJson(Options()) + selectedFolder + (avatar != null ? avatar.GetInstanceID() : 0)) { Completed = false; estimateKey = null; nextEstimate = 0; verification.Invalidate(); }
+            // Errors and the Build button stay below the scroll view, so they are reachable without scrolling.
             string targetError = null;
             try { ImageGalleryPlacement.Resolve(avatar); ImageGalleryMaterials.Validate(Options()); } catch (Exception e) { targetError = e.Message; }
             bool tooMany = candidates.Find(c => c.Folder == selectedFolder)?.Manifest.ImageCount > 255;
@@ -179,7 +184,6 @@ namespace ImageGalleryTools
                     if (GUILayout.Button(ImageGalleryHelp.C(verification.Busy ? "Verifying…" : "Verify Android avatar"))) Verify();
                 if (verification.Message != null) EditorGUILayout.HelpBox(verification.Message, verification.Report == null ? MessageType.Warning : MessageType.Info);
             }
-            EditorGUILayout.EndScrollView();
         }
         // Clickable tiles use the empty width better than a popup and show each set's layout at a glance.
         private void DrawAtlasSets()
@@ -217,12 +221,12 @@ namespace ImageGalleryTools
             if (GUI.Button(rect, new GUIContent("", candidate.Folder + "\n" + ImageGalleryHelp.Tooltip("Atlas set")), GUIStyle.none) && !selected)
             { selectedFolder = candidate.Folder; UpdateDefaultMenuName(); GUI.changed = true; }
         }
-        private void DrawOptionalSettings()
+        private void WideLabels(Action draw)
         {
             float labelWidth = EditorGUIUtility.labelWidth;
             // Indented labels such as "Material / shader of viewer" are cut off at the default width.
             EditorGUIUtility.labelWidth = Mathf.Clamp(position.width * .4f, labelWidth, 260);
-            try { DrawOptionalFields(); }
+            try { draw(); }
             finally { EditorGUIUtility.labelWidth = labelWidth; }
         }
         private void DrawOptionalFields()
@@ -239,15 +243,18 @@ namespace ImageGalleryTools
                 detach = ImageGalleryHelp.Toggle("Do not armature link/bone proxy to chest", detach);
                 noHand = ImageGalleryHelp.Toggle("Do not add hand constraint", noHand);
                 removePhysBone = ImageGalleryHelp.Toggle("Remove PhysBone", removePhysBone);
-                target = ImageGalleryHelp.Toggle("Quest", Quest) ? ImageGalleryTarget.Quest : ImageGalleryTarget.PC;
-                if (Quest)
-                    using (new EditorGUI.IndentLevelScope())
-                    {
-                        EditorGUILayout.HelpBox(ImageGalleryLocalization.T(ImageGalleryHelp.Quest), MessageType.Warning);
-                        androidMaxSize = EditorGUILayout.IntPopup(ImageGalleryHelp.C("Android atlas maximum"), androidMaxSize, new[] { "512", "1024", "2048", "4096" }.Select(x => new GUIContent(x)).ToArray(), new[] { 512,1024,2048,4096 });
-                        androidWhite = ImageGalleryHelp.Toggle("Turn black filler background white", androidWhite);
-                    }
                 hideTips = ImageGalleryHelp.Toggle("I understand how world drop and syncing works", hideTips);
+            }
+        }
+        private void DrawQuest()
+        {
+            target = ImageGalleryHelp.Toggle("Quest", Quest) ? ImageGalleryTarget.Quest : ImageGalleryTarget.PC;
+            if (!Quest) return;
+            using (new EditorGUI.IndentLevelScope())
+            {
+                EditorGUILayout.HelpBox(ImageGalleryLocalization.T(ImageGalleryHelp.Quest), MessageType.Warning);
+                androidMaxSize = EditorGUILayout.IntPopup(ImageGalleryHelp.C("Android atlas maximum"), androidMaxSize, new[] { "512", "1024", "2048", "4096" }.Select(x => new GUIContent(x)).ToArray(), new[] { 512,1024,2048,4096 });
+                androidWhite = ImageGalleryHelp.Toggle("Turn black filler background white", androidWhite);
             }
         }
         private void DrawMaterial()
@@ -269,11 +276,20 @@ namespace ImageGalleryTools
             sourceMaterial = (Material)EditorGUILayout.ObjectField(ImageGalleryHelp.C("Source material"), sourceMaterial, typeof(Material), false);
             EditorGUILayout.HelpBox(ImageGalleryLocalization.T(ImageGalleryHelp.CopyMaterialNote), MessageType.Info);
         }
+        private static string Rank(VRC.SDKBase.Validation.Performance.PerformanceRating rating) =>
+            ImageGalleryLocalization.T(rating == VRC.SDKBase.Validation.Performance.PerformanceRating.VeryPoor ? "Very Poor" : rating.ToString());
         private void DrawPerformance()
         {
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField(ImageGalleryHelp.C("Estimated performance"), EditorStyles.boldLabel);
             var shown = Quest && verification.Report != null ? verification.Report : report;
+            // Collapsed by default so the Build button stays in view; the header keeps the overall rank visible.
+            var header = ImageGalleryHelp.C("Estimated performance");
+            if (shown != null) { header.text += ": " + Rank(shown.Overall); header.image = ImageGalleryAtlasEstimate.RatingIcon(shown.Overall); }
+            var iconSize = EditorGUIUtility.GetIconSize();
+            EditorGUIUtility.SetIconSize(new Vector2(16, 16));
+            try { performance = EditorGUILayout.Foldout(performance, header, true); }
+            finally { EditorGUIUtility.SetIconSize(iconSize); }
+            if (!performance) return;
             if (shown == null)
             { EditorGUILayout.LabelField(ImageGalleryLocalization.T(estimateError ?? "Select an atlas set to estimate performance."), EditorStyles.wordWrappedMiniLabel); return; }
             EditorGUILayout.LabelField(ImageGalleryLocalization.T(shown.Scope), EditorStyles.miniBoldLabel);
@@ -284,15 +300,13 @@ namespace ImageGalleryTools
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     GUILayout.Label(new GUIContent(available ? ImageGalleryAtlasEstimate.RatingIcon(rating) : null, help), GUILayout.Width(22), GUILayout.Height(22));
-                    string rank = !available ? ImageGalleryLocalization.T("Unavailable") : ImageGalleryLocalization.T(rating == VRC.SDKBase.Validation.Performance.PerformanceRating.VeryPoor ? "Very Poor" : rating.ToString());
+                    string rank = !available ? ImageGalleryLocalization.T("Unavailable") : Rank(rating);
                     GUILayout.Label(new GUIContent(ImageGalleryLocalization.T(label) + ": " + rank + (string.IsNullOrEmpty(value) ? "" : " (" + value + ")") +
                         (!showAdded || string.IsNullOrEmpty(added) ? "" : " (" + added + ")"), help), EditorStyles.wordWrappedLabel);
                 }
             }
             Row(shown.Partial ? "Overall estimated rating (partial)" : "Overall rating", "", shown.Overall, ImageGalleryHelp.Tooltip("Estimated performance"));
-            performanceScroll = EditorGUILayout.BeginScrollView(performanceScroll, GUILayout.Height(190));
             foreach (var row in shown.Rows.Where(r => r.Contributes)) Row(row.Label, row.Value, row.Rating, row.Help, row.Available, row.Added);
-            EditorGUILayout.EndScrollView();
             details = EditorGUILayout.Foldout(details, ImageGalleryHelp.C("Cost details"), true);
             if (details) EditorGUILayout.LabelField(shown.Details ?? "", EditorStyles.wordWrappedMiniLabel);
             if (Quest) EditorGUILayout.HelpBox(ImageGalleryLocalization.T("Android upload limits: 10 MB download, 40 MB uncompressed bundle. Texture memory is a separate performance metric."), MessageType.Info);

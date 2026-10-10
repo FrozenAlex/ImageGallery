@@ -66,9 +66,16 @@ namespace ImageGalleryTools
                     contactsParameter.localOnly && contactsParameter.saved && contactsParameter.defaultValue == 0, "Contacts menu kept, bound to a local saved switch that starts enabled");
                 Check(new[] { ImageGalleryAnimator.LeftRenderer, ImageGalleryAnimator.RightRenderer }.All(p => gallery.transform.Find(p) != null && gallery.transform.Find(p).gameObject.activeSelf),
                     "Arrows stay in the saved prefab and visible for positioning");
-                var tips = gallery.transform.Find("Setting/Tips");
-                Check(tips != null && tips.GetComponentsInChildren<ModularAvatarMenuItem>(true).Count(m => m.transform != tips) == ImageGalleryGenerator.Tips.Length &&
-                    tips.GetComponentsInChildren<ModularAvatarMenuItem>(true).Where(m => m.transform != tips).All(m => m.label.StartsWith(ImageGalleryGenerator.TipPrefix)), "Tips submenu added by default");
+                var tips = gallery.transform.Find(ImageGalleryGenerator.TipsMenuPath);
+                Check(tips != null && tips.GetComponentsInChildren<ModularAvatarMenuItem>(true).Count(m => m.transform != tips) == 3, "Authored Syncing Tips submenu kept by default");
+                // Check the template labels: the built ones are already translated into the editor language.
+                foreach (var tip in template.transform.Find(ImageGalleryGenerator.TipsMenuPath).GetComponentsInChildren<ModularAvatarMenuItem>(true))
+                {
+                    string text = tip.label.Substring(tip.label.LastIndexOf('>') + 1);
+                    Check(ImageGalleryLocalization.Translations.ContainsKey(text) && ImageGalleryCjkLocalization.Translations.ContainsKey(text), "Syncing Tips label translated: " + text);
+                }
+                var drops = new[] { "Setting/MainViewerWorldFix", "Setting/GridViewWorldFix" }.Select(p => gallery.transform.Find(p)?.GetComponent<ModularAvatarMenuItem>()).ToArray();
+                Check(drops.All(d => d != null && !d.isSaved && !d.isDefault && d.isSynced), "World Drop toggles stay synced but start off and are never saved");
                 Check(gallery.transform.Find("Setting/HandConstraint") != null && gallery.GetComponent<ModularAvatarParameters>().parameters.Any(p => p.nameOrPrefix == ImageGalleryAnimator.Hand), "Hand constraint added by default");
                 var receivers = gallery.GetComponentsInChildren<VRCContactReceiver>(true);
                 Check(receivers.Length == 2 && receivers.All(c => c.localOnly && c.allowOthers && c.allowSelf), "Local receivers preserve self and other-player interaction");
@@ -147,7 +154,7 @@ namespace ImageGalleryTools
                 Check(disabled.transform.Find("MainViewerRoot/MainViewerArmature/Bone1").GetComponent<VRCPhysBone>() == null, "Optional viewer PhysBone removal");
                 var ctrl = (AnimatorController)disabled.GetComponent<ModularAvatarMergeAnimator>().animator;
                 Check(ctrl.animationClips.SelectMany(AnimationUtility.GetCurveBindings).All(b => !b.path.StartsWith(ImageGalleryAnimator.LeftBone) && !b.path.StartsWith(ImageGalleryAnimator.RightBone)), "Disabled controls omit static side bindings");
-                Check(disabled.transform.Find("Setting/Tips") == null, "Tips submenu omitted when world drop is understood");
+                Check(disabled.transform.Find(ImageGalleryGenerator.TipsMenuPath) == null, "Syncing Tips submenu removed when world drop is understood");
                 Check(disabled.transform.Find(ImageGalleryGenerator.ContactsMenuPath) == null && !disabled.GetComponent<ModularAvatarParameters>().parameters.Any(p => p.nameOrPrefix == ImageGalleryAnimator.Contacts),
                     "Disabled controls remove the contacts menu");
                 Check(disabled.transform.Find("Setting/HandConstraint") == null && !disabled.GetComponent<ModularAvatarParameters>().parameters.Any(p => p.nameOrPrefix == ImageGalleryAnimator.Hand) &&

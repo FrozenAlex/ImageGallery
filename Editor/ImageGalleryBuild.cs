@@ -16,7 +16,8 @@ namespace ImageGalleryTools
     {
         private const int ItemsPerPage = 8;
         internal const string MainViewerPath = "MainViewerRoot/MainViewerArmature/Bone1/Bone2/MainViewer/default";
-        internal const string PositionPreviewPath = "MainViewerRoot/MainViewerArmature/Bone1/Bone2/this is just to help position and is EditorOnly tag. it will be deleted on build/default";
+        internal const string PositionPreviewHelper = "this is just an EditorOnly tag preview. it will be deleted on build";
+        internal const string PositionPreviewPath = "MainViewerRoot/MainViewerArmature/Bone1/Bone2/" + PositionPreviewHelper + "/move DefaultPosition and RightHandPosition";
         internal const string GridViewPath = "GridViewRoot/GridView";
         internal const string ContactsMenuPath = "Setting/Next Previous Contacts";
 
@@ -134,7 +135,7 @@ namespace ImageGalleryTools
                 BuildMAIntegration(root, activeController, entries, generatedRoot, atlases, instanceName,
                     ImageGalleryAnimator.Index, ImageGalleryAnimator.Hidden, ImageGalleryAnimator.Grid, options.AddGrid, options);
                 BuildResizeControl(root, activeController, generatedRoot, instanceName);
-                if (!options.HideTips) AddTips(root);
+                if (options.HideTips) RemoveTips(root);
                 TranslateMenuLabels(root);
                 preview.enabled = true; preview.transform.localScale *= DefaultScale;
                 preview.transform.parent.gameObject.SetActive(true); preview.gameObject.SetActive(true);
