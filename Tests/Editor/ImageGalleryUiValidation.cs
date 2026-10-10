@@ -54,13 +54,11 @@ namespace ImageGalleryTools
                 typeof(ImageGalleryBuildPanel).GetField("nextEstimate", flags).SetValue(buildPanel, double.PositiveInfinity);
                 buildPanel.Completed = true;
                 typeof(ImageGalleryBuildPanel).GetField("optional", flags).SetValue(buildPanel, true);
-                typeof(ImageGalleryBuildPanel).GetField("platforms", flags).SetValue(buildPanel, true);
-                typeof(ImageGalleryBuildPanel).GetField("target", flags).SetValue(buildPanel, ImageGalleryTarget.Both);
+                typeof(ImageGalleryBuildPanel).GetField("target", flags).SetValue(buildPanel, ImageGalleryTarget.Quest);
                 var atlasPanel = (ImageGalleryAtlasPanel)typeof(ImageGalleryWindow).GetField("atlas", flags).GetValue(window);
                 typeof(ImageGalleryAtlasPanel).GetField("advanced", flags).SetValue(atlasPanel, true);
-                var completion = ImageGalleryLocalization.F(
-                    "Step 2 done. Added to {0}. Prefab: {1}. Position the gallery object if it is out of view.",
-                    "Chocolat", ImageGalleryAssets.BuildFolder + "/FroozenAlex's Image Atlases 2 2/FroozenAlex's Image Atlases 2.prefab");
+                var completion = ImageGalleryLocalization.F(ImageGalleryBuildPanel.AddedMessage,
+                    "Chocolat", ImageGalleryAssets.BuildFolder + "/FroozenAlex's Image Atlases 2 2/FroozenAlex's Image Atlases 2.prefab", "FroozenAlex's Image Atlases 2");
                 typeof(ImageGalleryBuildPanel).GetField("completion", flags).SetValue(buildPanel, completion);
                 foreach (string locale in new[] { "en-US", "ja-JP", "ru-RU", "ko-KR", "zh-Hans", "zh-Hant" })
                 foreach (Vector2 size in new[] { new Vector2(700,620), new Vector2(876,804) })
@@ -113,7 +111,8 @@ namespace ImageGalleryTools
                     if (step == 1 && (atlasWarnings > 0) != outsideAssets)
                         throw new Exception("Atlas destination warning visibility: " + locale + " " + size + " outside=" + outsideAssets + " warnings=" + atlasWarnings);
                     string[] expected = step == 1 ? new[] { "Include subfolders", "Descending order", "Remove white print border" }
-                        : step == 2 ? new[] { "Next / Previous Controls", "Grid View — shows all images together", "Do not armature link/bone proxy to chest", "Remove viewer PhysBone", "White Android background" } : Array.Empty<string>();
+                        : step == 2 ? new[] { "Add next/previous control buttons", "Grid View", "Do not armature link/bone proxy to chest", "Do not add hand constraint", "Remove PhysBone",
+                            "Quest", "Turn black filler background white", "I understand how world drop and syncing works" } : Array.Empty<string>();
                     if (expected.Any(label => !observed.Contains(label))) throw new Exception("Checkboxes not rendered: " + locale + " step " + step);
                     report.Add(locale + " " + size + " tab " + step + ": visible body, " + controls + " layout entries");
                     // Exercise real mouse input in both directions, including clicking the active tab.

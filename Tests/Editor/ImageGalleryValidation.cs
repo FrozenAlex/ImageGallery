@@ -183,10 +183,12 @@ namespace ImageGalleryTools
                 Check(visibility.defaultState.name == "Hidden", "Animator defaults hidden: " + count);
                 var hidden = (AnimationClip)visibility.defaultState.motion;
                 var shown = (AnimationClip)visibility.states.First(s => s.state.name == "Shown").state.motion;
+                var arrow = gallery.transform.Find(ImageGalleryAnimator.LeftRenderer).gameObject;
+                Check(arrow.activeSelf, "Arrows saved visible for positioning: " + count);
                 shown.SampleAnimation(gallery, 0);
-                Check(viewer.gameObject.activeSelf, "Show animation: " + count);
+                Check(viewer.gameObject.activeSelf && arrow.activeSelf, "Show animation: " + count);
                 hidden.SampleAnimation(gallery, 0);
-                Check(!viewer.gameObject.activeSelf, "Hide animation: " + count);
+                Check(!viewer.gameObject.activeSelf && !arrow.activeSelf, "Hide animation: " + count);
                 var resize = (BlendTree)controller.layers.First(l => l.name == "Resize").stateMachine.defaultState.motion;
                 ((AnimationClip)resize.children[0].motion).SampleAnimation(gallery, 0);
                 Check(Mathf.Approximately(viewer.localScale.x, .1f), "Minimum scale: " + count);

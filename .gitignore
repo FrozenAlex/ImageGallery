@@ -2,10 +2,19 @@
 \#BuildResult
 \#BuildResult.meta
 # Account downloads are local, not distributable tool assets.
+/Step 0. VRCImgDL/
+/Step 0. VRCImgDL.meta
+# Generated galleries stay local alongside downloaded source images.
+/Step 1. Gen. Atlas/
+/Step 1. Gen. Atlas.meta
+/Step 2. Gen. Prefab/
+/Step 2. Gen. Prefab.meta
+# Older output folder names, kept until existing exports are migrated.
 /Step 0. VRCImageDownloads/
 /Step 0. VRCImageDownloads.meta
-# Generated galleries stay local alongside downloaded source images.
 /Step 1. Generated Atlas/
 /Step 1. Generated Atlas.meta
 /Step 2. Generated Prefabs/
 /Step 2. Generated Prefabs.meta
+# Validation output, if a suite is run with this folder as the working directory.
+/ImageGallery-*-results.txt

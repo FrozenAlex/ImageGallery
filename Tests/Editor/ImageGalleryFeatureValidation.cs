@@ -32,7 +32,9 @@ namespace ImageGalleryTools
         }
         private static void ValidateFeatures()
         {
-            Check(new ImageGalleryBuildOptions().AddSideContacts, "Next / Previous Controls defaults enabled");
+            var defaults = new ImageGalleryBuildOptions();
+            Check(defaults.AddSideContacts, "Next / Previous Controls defaults enabled");
+            Check(defaults.ImageLabels == ImageGalleryLabelMode.Filenames && !defaults.HideTips && !defaults.NoHandConstraint, "Filename labels, Tips and hand constraint are defaults");
             var automatic = ImageGalleryMaterials.Create(new ImageGalleryBuildOptions(), false, false);
             try
             {
@@ -59,6 +61,12 @@ namespace ImageGalleryTools
                 Check(gallery.GetComponents<ModularAvatarMenuInstaller>().Length == 1 && gallery.GetComponent<ModularAvatarMenuInstaller>().installTargetMenu == installerBefore.installTargetMenu && gallery.GetComponent<ModularAvatarMenuInstaller>().menuToAppend == installerBefore.menuToAppend,
                     "Exactly one authored menu installer and unchanged menu target settings");
                 Check(gallery.transform.Find("Setting/Next Previous Contacts") == null, "Obsolete contact menu removed");
+                Check(new[] { ImageGalleryAnimator.LeftRenderer, ImageGalleryAnimator.RightRenderer }.All(p => gallery.transform.Find(p) != null && gallery.transform.Find(p).gameObject.activeSelf),
+                    "Arrows stay in the saved prefab and visible for positioning");
+                var tips = gallery.transform.Find("Setting/Tips");
+                Check(tips != null && tips.GetComponentsInChildren<ModularAvatarMenuItem>(true).Count(m => m.transform != tips) == ImageGalleryGenerator.Tips.Length &&
+                    tips.GetComponentsInChildren<ModularAvatarMenuItem>(true).Where(m => m.transform != tips).All(m => m.label.StartsWith(ImageGalleryGenerator.TipPrefix)), "Tips submenu added by default");
+                Check(gallery.transform.Find("Setting/HandConstraint") != null && gallery.GetComponent<ModularAvatarParameters>().parameters.Any(p => p.nameOrPrefix == ImageGalleryAnimator.Hand), "Hand constraint added by default");
                 var receivers = gallery.GetComponentsInChildren<VRCContactReceiver>(true);
                 Check(receivers.Length == 2 && receivers.All(c => c.localOnly && c.allowOthers && c.allowSelf), "Local receivers preserve self and other-player interaction");
                 foreach (var receiver in receivers)
@@ -104,6 +112,7 @@ namespace ImageGalleryTools
                 Check(performance.Partial && performance.Scope == "Gallery only" && performance.Rows.All(r => r.Available), "SDK estimate reports available categories and partial scope");
                 Check(performance.Rows.Zip(performance.Rows.Skip(1), (a,b) => a.Rating >= b.Rating).All(x => x), "Performance sorted worst to best");
                 Check(performance.Rows.Single(r => r.Label == "Meshes").Added == "+" + performance.Rows.Single(r => r.Label == "Meshes").Value, "Gallery-only performance shows its full contribution");
+                Check(performance.Rows.Single(r => r.Label == "Meshes").Contributes && !performance.Rows.Single(r => r.Label == "Lights").Contributes, "Metrics the gallery does not change are hidden");
                 var avatar = new GameObject("Contribution test", typeof(VRCAvatarDescriptor));
                 try
                 {
@@ -126,15 +135,43 @@ namespace ImageGalleryTools
             }
             finally { UnityEngine.Object.DestroyImmediate(gallery); }
             Check(templateHash == AssetDatabase.GetAssetDependencyHash(ImageGalleryAnimator.TemplatePath).ToString(), "Template controller and motions unchanged by generation");
-            var disabled = ImageGalleryGenerator.Build(source, TestRoot + "/NoControls", new ImageGalleryBuildOptions { AddSideContacts = false, RemovePhysBone = true, Shader = ImageGalleryShader.Unlit });
+            var disabledOptions = new ImageGalleryBuildOptions { AddSideContacts = false, RemovePhysBone = true, NoHandConstraint = true, HideTips = true, Shader = ImageGalleryShader.Unlit };
+            var disabled = ImageGalleryGenerator.Build(source, TestRoot + "/NoControls", disabledOptions);
+            var leakAvatar = new GameObject("Leak test", typeof(VRCAvatarDescriptor));
             try
             {
                 Check(disabled.transform.Find(ImageGalleryAnimator.LeftBone) == null && disabled.transform.Find(ImageGalleryAnimator.RightBone) == null, "Disabled controls remove both branches");
                 Check(disabled.transform.Find("MainViewerRoot/MainViewerArmature/Bone1").GetComponent<VRCPhysBone>() == null, "Optional viewer PhysBone removal");
                 var ctrl = (AnimatorController)disabled.GetComponent<ModularAvatarMergeAnimator>().animator;
                 Check(ctrl.animationClips.SelectMany(AnimationUtility.GetCurveBindings).All(b => !b.path.StartsWith(ImageGalleryAnimator.LeftBone) && !b.path.StartsWith(ImageGalleryAnimator.RightBone)), "Disabled controls omit static side bindings");
+                Check(disabled.transform.Find("Setting/Tips") == null, "Tips submenu omitted when world drop is understood");
+                Check(disabled.transform.Find("Setting/HandConstraint") == null && !disabled.GetComponent<ModularAvatarParameters>().parameters.Any(p => p.nameOrPrefix == ImageGalleryAnimator.Hand) &&
+                    !ctrl.layers.Any(l => l.name == "Constraint to head or chest") && !ctrl.parameters.Any(p => p.name == ImageGalleryAnimator.Hand), "No hand constraint removes its menu, parameter and layer");
+                var world = disabled.transform.Find("MainViewerRoot/WorldPosition").GetComponent<VRCParentConstraint>();
+                Check(world.Sources[0].Weight == 1 && world.Sources[1].Weight == 0 && disabled.transform.Find("MainViewerRoot/RightHandPosition").GetComponent<ModularAvatarBoneProxy>() == null, "No hand constraint keeps the viewer on the chest");
+                // A PC-only gallery estimated for Quest must not leave the template instance in the scene.
+                disabled.transform.SetParent(leakAvatar.transform, false);
+                int before = Resources.FindObjectsOfTypeAll<GameObject>().Count(g => g.scene.IsValid());
+                var crossPlatform = ImageGalleryPerformance.Estimate(source, new ImageGalleryBuildOptions { Target = ImageGalleryTarget.Quest }, leakAvatar, true);
+                Check(Resources.FindObjectsOfTypeAll<GameObject>().Count(g => g.scene.IsValid()) == before, "Estimating another platform leaves no objects in the scene");
+                Check(crossPlatform.Details.Contains(ImageGalleryLocalization.T(ImageGalleryPerformance.SkippedPlatform)), "Other-platform gallery is estimated with its current materials");
             }
-            finally { UnityEngine.Object.DestroyImmediate(disabled); }
+            finally { UnityEngine.Object.DestroyImmediate(disabled); UnityEngine.Object.DestroyImmediate(leakAvatar); }
+            var language = nadena.dev.ndmf.localization.LanguagePrefs.Language;
+            try
+            {
+                nadena.dev.ndmf.localization.LanguagePrefs.Language = "ja-JP";
+                var translated = ImageGalleryGenerator.Build(source, TestRoot + "/Japanese", new ImageGalleryBuildOptions { Shader = ImageGalleryShader.Unlit });
+                try
+                {
+                    Check(translated.transform.Find("Setting").GetComponent<ModularAvatarMenuItem>().label.EndsWith(">設定") &&
+                        translated.transform.Find("Setting/HideViewer").GetComponent<ModularAvatarMenuItem>().label == "画像を隠す", "Menu titles use the editor language");
+                    var expected = ImageGalleryLabels.Create(ManifestData.Read(source).atlases.SelectMany(a => a.slots).Where(s => !string.IsNullOrEmpty(s.source)).Select(s => s.source).ToArray(), ImageGalleryLabelMode.Filenames);
+                    Check(translated.GetComponentsInChildren<ModularAvatarMenuItem>(true).Where(m => m.name.StartsWith("MI_Photo_")).Select(m => m.label).SequenceEqual(expected), "Image labels use filenames and are not translated");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(translated); }
+            }
+            finally { nadena.dev.ndmf.localization.LanguagePrefs.Language = language; }
             ValidateMaterials(source);
         }
 

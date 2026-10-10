@@ -55,7 +55,8 @@ UI strings are English keys passed through `ImageGalleryLocalization.T("...")` o
 - Parameter names `ImageGallery_ImageIndex`, `ImageGallery_Hidden`, `ImageGallery_Grid`, `ImageGallery_Resize` and `ImageGallery_Hand` are a fixed contract. Never derive parameter names from filenames or menu labels.
 - The prefab's MA Menu Installer is preserved (a missing installer is an error). Other MA components are generated.
 - Copy Material must never modify or unlock the source material.
-- PC / Quest / Both create new assets and must not alter earlier galleries or atlas manifests.
+- PC and Quest builds (the UI is a single Quest tickbox; `ImageGalleryTarget.Both` remains only for older galleries) create new assets and must not alter earlier galleries or atlas manifests.
+- Performance estimates must never leave temporary objects in the scene; destroy every instance in `finally`.
 - Several galleries on one avatar must stay independent: separate sibling names and private, local receiver parameters.
 
 When you change behavior, update `Documentation.md` in the same change. Keep its tone short and user-facing.

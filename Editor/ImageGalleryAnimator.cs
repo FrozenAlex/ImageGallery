@@ -76,6 +76,12 @@ namespace ImageGalleryTools
                 int parameter = Array.FindIndex(ctrl.parameters, p => p.name == Grid);
                 if (parameter >= 0) ctrl.RemoveParameter(parameter);
             }
+            if (options.NoHandConstraint)
+            {
+                ctrl.RemoveLayer(Array.FindIndex(ctrl.layers, l => l.name == "Constraint to head or chest"));
+                int parameter = Array.FindIndex(ctrl.parameters, p => p.name == Hand);
+                if (parameter >= 0) ctrl.RemoveParameter(parameter);
+            }
             if (!options.AddSideContacts)
                 foreach (var clip in ctrl.animationClips.Distinct())
                     foreach (var binding in AnimationUtility.GetCurveBindings(clip))

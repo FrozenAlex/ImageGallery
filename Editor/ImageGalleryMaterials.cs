@@ -116,9 +116,9 @@ namespace ImageGalleryTools
             var name = material.shader.name;
             if (name == PoiShader)
             {
-                var method = FindType("Thry.ShaderEditor")?.GetMethod("ApplyRenderingPresetToMaterial", BindingFlags.Public | BindingFlags.Static);
-                if (method == null) throw new InvalidOperationException("This Poiyomi version does not expose the rendering preset API. Update Poiyomi / ThryEditor.");
-                if (!preserveRendering) method.Invoke(null, new object[] { material, alpha ? 3f : 0f });
+                // New Poiyomi materials are already opaque, so only a transparent background strictly needs the preset.
+                if (!preserveRendering && !ApplyPoiyomiPreset(material, alpha ? 3f : 0f) && alpha)
+                    throw new InvalidOperationException("This Poiyomi version could not switch the material to Transparent. Use a black or white atlas background, or another shader.");
                 SetFloat(material, "_MainTexUV", 0);
                 SetVector(material, "_MainTexPan", Vector4.zero);
                 SetFloat(material, "_MainTexStochastic", 0);
@@ -151,6 +151,52 @@ namespace ImageGalleryTools
             material.SetTextureOffset("_MainTex", offset);
             material.SetTextureScale("_MainTex", scale);
             EditorUtility.SetDirty(material);
+        }
+        // Applies a Poiyomi rendering preset (_Mode) outside the inspector. Some ThryEditor builds have a static helper;
+        // released Poiyomi 9/10 don't, so drive a temporary ShaderEditor the same way the inspector does.
+        private static bool ApplyPoiyomiPreset(Material material, float mode)
+        {
+            var editorType = FindType("Thry.ShaderEditor") ?? FindType("Thry.ThryEditor.ShaderEditor");
+            if (editorType == null) return false;
+            var direct = editorType.GetMethod("ApplyRenderingPresetToMaterial", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(Material), typeof(float) }, null);
+            const BindingFlags any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+            var active = editorType.GetProperty("Active", any);
+            object previous = null;
+            MaterialEditor materialEditor = null;
+            try
+            {
+                if (direct != null) direct.Invoke(null, new object[] { material, mode });
+                else
+                {
+                    previous = active?.GetValue(null);
+                    var editor = Activator.CreateInstance(editorType, true);
+                    void Set(string member, object value)
+                    {
+                        var property = editorType.GetProperty(member, any);
+                        if (property != null) property.SetValue(editor, value); else editorType.GetField(member, any)?.SetValue(editor, value);
+                    }
+                    materialEditor = (MaterialEditor)Editor.CreateEditor(new UnityEngine.Object[] { material });
+                    Set("Materials", new[] { material });
+                    Set("Editor", materialEditor);
+                    Set("Properties", MaterialEditor.GetMaterialProperties(new UnityEngine.Object[] { material }));
+                    Set("RenamedPropertySuffix", (FindType("Thry.ThryEditor.ShaderOptimizer") ?? FindType("Thry.ShaderOptimizer"))?
+                        .GetMethod("GetRenamedPropertySuffix", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, new object[] { material }));
+                    active?.SetValue(null, editor);
+                    editorType.GetMethod("SetShader", any, null, new[] { typeof(Shader), typeof(Shader) }, null)?.Invoke(editor, new object[] { material.shader, null });
+                    editorType.GetMethod("CollectAllProperties", any, null, Type.EmptyTypes, null)?.Invoke(editor, null);
+                    var preset = editorType.GetProperty("ShaderRenderingPreset", any);
+                    if (preset == null || editorType.GetProperty("InShaderPresetsProperty", any)?.GetValue(editor) == null) return false;
+                    preset.SetValue(editor, mode);
+                }
+            }
+            catch (Exception) { return false; } // Internal ThryEditor API differs in this version.
+            finally
+            {
+                if (materialEditor != null) UnityEngine.Object.DestroyImmediate(materialEditor);
+                if (direct == null) try { active?.SetValue(null, previous); } catch (Exception) { }
+            }
+            // Only report success when the preset actually took effect.
+            return mode < 1 ? material.renderQueue < 2450 : material.renderQueue >= 2450;
         }
         private static void SetFloat(Material m, string property, float value) { if (m.HasProperty(property)) m.SetFloat(property, value); }
         private static void SetVector(Material m, string property, Vector4 value) { if (m.HasProperty(property)) m.SetVector(property, value); }

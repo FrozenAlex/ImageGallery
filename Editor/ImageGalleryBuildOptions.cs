@@ -26,12 +26,17 @@ namespace ImageGalleryTools
         public string MenuName;
         public bool AddSideContacts = true;
         public bool RemovePhysBone;
-        public ImageGalleryLabelMode ImageLabels;
+        public bool NoHandConstraint;
+        public bool HideTips;
+        public ImageGalleryLabelMode ImageLabels = ImageGalleryLabelMode.Filenames;
         public ImageGalleryShader Shader;
         public Material SourceMaterial;
         public ImageGalleryTarget Target = ImageGalleryTarget.PC;
         public int AndroidMaxSize = 1024;
         public bool AndroidWhiteBackground;
+        // Saved preferences older than this keep the previous Numbers default, so migrate them on load.
+        public const int CurrentVersion = 2;
+        public int OptionsVersion;
     }
 
     public static partial class ImageGalleryGenerator

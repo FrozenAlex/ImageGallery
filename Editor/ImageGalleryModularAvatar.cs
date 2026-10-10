@@ -42,10 +42,13 @@ namespace ImageGalleryTools
                 prms.parameters.Add(new ParameterConfig { nameOrPrefix = pGrid, internalParameter = true,
                     syncType = ParameterSyncType.Bool, saved = false,
                     defaultValue = 0, hasExplicitDefaultValue = true, localOnly = false });
-            prms.parameters.Add(new ParameterConfig { nameOrPrefix = ImageGalleryAnimator.Hand, internalParameter = true,
-                syncType = ParameterSyncType.Bool, saved = false, defaultValue = 0, hasExplicitDefaultValue = true });
-            BindTemplateMenuParameter(root, "Setting/HandConstraint", ImageGalleryAnimator.Hand);
-            RequireTemplateMenu(root, "Setting/HandConstraint").label = "Hand Constraint";
+            if (!options.NoHandConstraint)
+            {
+                prms.parameters.Add(new ParameterConfig { nameOrPrefix = ImageGalleryAnimator.Hand, internalParameter = true,
+                    syncType = ParameterSyncType.Bool, saved = false, defaultValue = 0, hasExplicitDefaultValue = true });
+                BindTemplateMenuParameter(root, "Setting/HandConstraint", ImageGalleryAnimator.Hand);
+                RequireTemplateMenu(root, "Setting/HandConstraint").label = "Hand Constraint";
+            }
             if (options.AddSideContacts)
                 foreach (string parameter in new[] { ImageGalleryAnimator.Next, ImageGalleryAnimator.Prev })
                     prms.parameters.Add(new ParameterConfig { nameOrPrefix = parameter, internalParameter = true,

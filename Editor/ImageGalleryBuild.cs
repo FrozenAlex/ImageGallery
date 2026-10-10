@@ -43,6 +43,7 @@ namespace ImageGalleryTools
                     UnityEngine.Object.DestroyImmediate(root.transform.Find("MainViewerRoot/DefaultPosition").GetComponent<ModularAvatarBoneProxy>());
                 if (options.RemovePhysBone)
                     UnityEngine.Object.DestroyImmediate(root.transform.Find("MainViewerRoot/MainViewerArmature/Bone1").GetComponent<VRCPhysBone>());
+                if (options.NoHandConstraint) RemoveHandConstraint(root);
                 var oldControl = root.transform.Find("Setting/Next Previous Contacts");
                 if (oldControl != null) UnityEngine.Object.DestroyImmediate(oldControl.gameObject);
                 foreach (string path in new[] { ImageGalleryAnimator.LeftBone, ImageGalleryAnimator.RightBone })
@@ -56,7 +57,7 @@ namespace ImageGalleryTools
                         var serialized = new SerializedObject(contact);
                         serialized.FindProperty("receiverType").enumValueIndex = 0;
                         serialized.ApplyModifiedPropertiesWithoutUndo();
-                        contact.gameObject.SetActive(false);
+                        // Stay active so the arrows are visible for positioning; the Hide layer's default state hides them in-game.
                     }
                 var viewer = root.transform.Find(MainViewerPath).GetComponent<MeshRenderer>();
                 viewer.gameObject.SetActive(false);
@@ -132,6 +133,8 @@ namespace ImageGalleryTools
                 BuildMAIntegration(root, activeController, entries, generatedRoot, atlases, instanceName,
                     ImageGalleryAnimator.Index, ImageGalleryAnimator.Hidden, ImageGalleryAnimator.Grid, options.AddGrid, options);
                 BuildResizeControl(root, activeController, generatedRoot, instanceName);
+                if (!options.HideTips) AddTips(root);
+                TranslateMenuLabels(root);
                 preview.enabled = true; preview.transform.localScale *= DefaultScale;
                 preview.transform.parent.gameObject.SetActive(true); preview.gameObject.SetActive(true);
                 ApplyMenuIcons(root);
@@ -139,6 +142,21 @@ namespace ImageGalleryTools
                 return root;
             }
             catch { UnityEngine.Object.DestroyImmediate(root); throw; }
+        }
+
+        // Keeps the viewer on the chest: no hand menu, no hand bone proxy, and the chest source at full weight.
+        internal static void RemoveHandConstraint(GameObject root)
+        {
+            var menu = root.transform.Find("Setting/HandConstraint");
+            if (menu != null) UnityEngine.Object.DestroyImmediate(menu.gameObject);
+            var proxy = root.transform.Find("MainViewerRoot/RightHandPosition")?.GetComponent<ModularAvatarBoneProxy>();
+            if (proxy != null) UnityEngine.Object.DestroyImmediate(proxy);
+            var constraint = root.transform.Find("MainViewerRoot/WorldPosition")?.GetComponent<VRC.SDK3.Dynamics.Constraint.Components.VRCParentConstraint>();
+            if (constraint == null) return;
+            var serialized = new SerializedObject(constraint);
+            foreach (var (path, weight) in new[] { ("Sources.source0.Weight", 1f), ("Sources.source1.Weight", 0f) })
+            { var property = serialized.FindProperty(path); if (property != null) property.floatValue = weight; }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

@@ -18,7 +18,7 @@ namespace ImageGalleryTools
         {
             internal string Label, Value, Added, Help;
             internal PerformanceRating Rating;
-            internal bool Available;
+            internal bool Available, Contributes = true;
         }
         internal readonly List<Row> Rows = new List<Row>();
         internal PerformanceRating Overall;
@@ -64,10 +64,10 @@ namespace ImageGalleryTools
                 var limits = new List<string>();
                 foreach (var rating in new[] { PerformanceRating.Excellent, PerformanceRating.Good, PerformanceRating.Medium, PerformanceRating.Poor })
                     limits.Add(ImageGalleryLocalization.T(rating.ToString()) + ": " + Format(Read(AvatarPerformanceStats.GetStatLevelForRating(rating, android), definition.Item3), definition.Item3));
-                string added = showContribution ? Contribution(value, baseline == null ? null : Read(baseline, definition.Item3), definition.Item3) : null;
+                object before = baseline == null ? null : Read(baseline, definition.Item3);
+                string added = showContribution ? Contribution(value, before, definition.Item3) : null;
                 report.Rows.Add(new Row { Label = definition.Item1, Value = display, Added = added, Available = value != null, Rating = stats.GetPerformanceRatingForCategory(category),
-                    Help = (android ? "Android" : "PC") + " · " + string.Join(" · ", limits) +
-                        (added == null ? "" : "\n" + ImageGalleryLocalization.T("The (+value) is this gallery's estimated addition. Shared textures are counted once. Bounds and enabled/disabled flags are not additive.")) });
+                    Contributes = !showContribution || Differs(value, before), Help = (android ? "Android" : "PC") + " · " + string.Join(" · ", limits) });
             }
             report.Rows.Sort((a, b) => { int rank = b.Rating.CompareTo(a.Rating); return rank != 0 ? rank : string.CompareOrdinal(a.Label, b.Label); });
             return report;
@@ -94,6 +94,15 @@ namespace ImageGalleryTools
             return (difference < 0 ? "−" : "+") + amount + (field == "textureMegabytes" ? " MiB" : "");
         }
 
+        // Whether the gallery changes this metric: against the baseline, or from zero when measured alone.
+        private static bool Differs(object value, object baseline)
+        {
+            if (value == null) return false;
+            if (value is bool flag) return baseline == null ? flag : !flag.Equals(baseline);
+            if (value is Bounds bounds) return baseline == null ? bounds.size != Vector3.zero : !bounds.Equals(baseline);
+            return Math.Abs(Convert.ToDouble(value) - (baseline == null ? 0 : Convert.ToDouble(baseline))) > 1e-6;
+        }
+
         private static void MeasureTextures(GameObject root, AvatarPerformanceStats stats, bool android, ref bool complete)
         {
             long bytes = 0;
@@ -102,13 +111,14 @@ namespace ImageGalleryTools
             stats.textureMegabytes = bytes / (1024f * 1024f);
         }
 
+        internal const string SkippedPlatform = "A gallery on this avatar was not built for this platform; it is estimated with its current materials.";
         internal static ImageGalleryPerformance Existing(GameObject root, bool android, bool wholeAvatar, GameObject gallery = null)
         {
             var clone = UnityEngine.Object.Instantiate(root);
             clone.hideFlags = HideFlags.HideAndDontSave;
             try
             {
-                ImageGalleryPlatformPlugin.Apply(clone, android);
+                int skipped = ImageGalleryPlatformPlugin.Apply(clone, android, true);
                 foreach (var transform in clone.GetComponentsInChildren<Transform>(true).Reverse())
                     if (transform != null && transform.CompareTag("EditorOnly")) UnityEngine.Object.DestroyImmediate(transform.gameObject);
                 var stats = Calculate(clone, android);
@@ -128,7 +138,7 @@ namespace ImageGalleryTools
                         var removed = baselineRoot.transform;
                         while (indices.Count > 0) removed = removed.GetChild(indices.Pop());
                         UnityEngine.Object.DestroyImmediate(removed.gameObject);
-                        ImageGalleryPlatformPlugin.Apply(baselineRoot, android);
+                        ImageGalleryPlatformPlugin.Apply(baselineRoot, android, true);
                         foreach (var t in baselineRoot.GetComponentsInChildren<Transform>(true).Reverse())
                             if (t != null && t.CompareTag("EditorOnly")) UnityEngine.Object.DestroyImmediate(t.gameObject);
                         baseline = Calculate(baselineRoot, android);
@@ -139,6 +149,7 @@ namespace ImageGalleryTools
                 var report = FromStats(stats, android, true, wholeAvatar ? "Whole-avatar estimate" : "Gallery only", baseline, !wholeAvatar || baseline != null);
                 report.Details = ImageGalleryLocalization.T("Estimates include hidden components. Only an SDK build can verify the final avatar and download size.");
                 if (!complete) report.Details += "\n" + ImageGalleryLocalization.T("Some texture formats are unavailable; texture memory is a partial estimate.");
+                if (skipped > 0) report.Details += "\n" + ImageGalleryLocalization.T(SkippedPlatform);
                 return report;
             }
             finally { UnityEngine.Object.DestroyImmediate(clone); }
@@ -151,6 +162,7 @@ namespace ImageGalleryTools
             var temporaryMaterials = new List<Material>();
             var textureSet = new HashSet<Texture>();
             AvatarPerformanceStats baseline = null;
+            int skipped = 0;
             try
             {
                 gallery = UnityEngine.Object.Instantiate(ImageGalleryAssets.Template());
@@ -159,7 +171,7 @@ namespace ImageGalleryTools
                 {
                     clone = UnityEngine.Object.Instantiate(ImageGalleryPlacement.Resolve(avatar).gameObject);
                     clone.hideFlags = HideFlags.HideAndDontSave;
-                    ImageGalleryPlatformPlugin.Apply(clone, android);
+                    skipped = ImageGalleryPlatformPlugin.Apply(clone, android, true);
                     foreach (var transform in clone.GetComponentsInChildren<Transform>(true).Reverse())
                         if (transform != null && transform.CompareTag("EditorOnly")) UnityEngine.Object.DestroyImmediate(transform.gameObject);
                     foreach (var texture in EditorUtility.CollectDependencies(new UnityEngine.Object[] { clone }).OfType<Texture>()) textureSet.Add(texture);
@@ -180,6 +192,7 @@ namespace ImageGalleryTools
                     foreach (var receiver in gallery.GetComponentsInChildren<VRC.SDK3.Dynamics.Contact.Components.VRCContactReceiver>(true)) receiver.localOnly = true;
                 if (options.RemovePhysBone)
                     UnityEngine.Object.DestroyImmediate(gallery.transform.Find("MainViewerRoot/MainViewerArmature/Bone1").GetComponent<VRC.SDK3.Dynamics.PhysBone.Components.VRCPhysBone>());
+                if (options.NoHandConstraint) ImageGalleryGenerator.RemoveHandConstraint(gallery);
                 ImageGalleryGenerator.ConfigureResizePhysics(gallery);
                 var grid = gallery.transform.Find(ImageGalleryGenerator.GridViewPath);
                 if (!options.AddGrid) UnityEngine.Object.DestroyImmediate(gallery.transform.Find("GridViewRoot").gameObject);
@@ -214,16 +227,18 @@ namespace ImageGalleryTools
                 report.Details = ImageGalleryLocalization.F("{0} images · {1} atlases · {2} × {2}", manifest.ImageCount, atlases.Length,
                     android ? Math.Min(manifest.atlas_size, options.AndroidMaxSize) : manifest.atlas_size) + "\n" +
                     ImageGalleryLocalization.F("Base: 1 mesh · Grid: +{0} meshes · Controls: +{1} meshes, +{2} local contacts", options.AddGrid ? manifest.atlases.Count : 0, options.AddSideContacts ? 2 : 0, options.AddSideContacts ? 2 : 0) + "\n" +
-                    ImageGalleryLocalization.F("Materials: {0} assets · Shader passes: {1} · Synced parameters: {2} bits", manifest.ImageCount + (options.AddGrid ? manifest.atlases.Count : 0), material.passCount, 18 + (options.AddGrid ? 1 : 0)) + "\n" +
+                    ImageGalleryLocalization.F("Materials: {0} assets · Shader passes: {1} · Synced parameters: {2} bits", manifest.ImageCount + (options.AddGrid ? manifest.atlases.Count : 0), material.passCount, 18 + (options.AddGrid ? 1 : 0) - (options.NoHandConstraint ? 1 : 0)) + "\n" +
                     ImageGalleryLocalization.T(android ? "Android atlases: ASTC 6×6, opaque." : alpha ? "Transparent materials can have sorting issues and overdraw." : "Opaque materials write depth.");
                 report.Details += "\n" + ImageGalleryLocalization.T("Texture formats") + ": " + (android ? "ASTC 6×6" : string.Join(", ", atlases.Select(t => TextureFormatName(t, false)).Distinct()));
                 if (!completeMemory) report.Details += "\n" + ImageGalleryLocalization.T("Some texture formats are unavailable; texture memory is a partial estimate.");
+                if (skipped > 0) report.Details += "\n" + ImageGalleryLocalization.T(SkippedPlatform);
                 return report;
             }
             finally
             {
+                // The template instance is only inside the clone once parented; an earlier failure must not leave it in the scene.
+                if (gallery != null && (clone == null || clone == gallery || !gallery.transform.IsChildOf(clone.transform))) UnityEngine.Object.DestroyImmediate(gallery);
                 if (clone != null) UnityEngine.Object.DestroyImmediate(clone);
-                else if (gallery != null) UnityEngine.Object.DestroyImmediate(gallery);
                 foreach (var material in temporaryMaterials) UnityEngine.Object.DestroyImmediate(material);
             }
         }

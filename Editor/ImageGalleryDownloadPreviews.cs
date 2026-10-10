@@ -87,43 +87,7 @@ namespace ImageGalleryTools
 
         private static string APIUserId() => VRC.Core.APIUser.CurrentUser?.id;
 
-        private static Texture2D CreatePreview(byte[] bytes)
-        {
-            var fullSize = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            Texture2D preview = null;
-            RenderTexture target = null;
-            var previous = RenderTexture.active;
-            try
-            {
-                if (!ImageConversion.LoadImage(fullSize, bytes)) throw new InvalidDataException("Invalid preview image.");
-                float scale = PreviewSize / (float)Mathf.Max(fullSize.width, fullSize.height);
-                int width = Mathf.Max(1, Mathf.RoundToInt(fullSize.width * scale));
-                int height = Mathf.Max(1, Mathf.RoundToInt(fullSize.height * scale));
-                target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
-                Graphics.Blit(fullSize, target);
-                RenderTexture.active = target;
-                preview = new Texture2D(width, height, TextureFormat.RGBA32, false)
-                {
-                    hideFlags = HideFlags.HideAndDontSave,
-                    filterMode = FilterMode.Bilinear,
-                    wrapMode = TextureWrapMode.Clamp
-                };
-                preview.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-                preview.Apply(false, true);
-                return preview;
-            }
-            catch
-            {
-                if (preview != null) DestroyImmediate(preview);
-                throw;
-            }
-            finally
-            {
-                RenderTexture.active = previous;
-                if (target != null) RenderTexture.ReleaseTemporary(target);
-                DestroyImmediate(fullSize);
-            }
-        }
+        private static Texture2D CreatePreview(byte[] bytes) => ImageGalleryThumbnails.Create(bytes, PreviewSize);
     }
 }
 #endif
